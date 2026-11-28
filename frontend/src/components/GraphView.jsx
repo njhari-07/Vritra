@@ -1,16 +1,17 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { Network } from 'vis-network';
 import { DataSet } from 'vis-data';
+import { findingMark, findingStates } from './graphFindings';
 
 // "Case File Night" entity colours, shared with the 3D views.
 const NODE_THEMES = {
-  Person: { bg: '#5AA9FF', border: '#2F7FD6', highlight: '#8EC5FF', shape: 'dot', size: 22 },
-  Account: { bg: '#F2B544', border: '#C88E1F', highlight: '#F8CF7E', shape: 'box', size: 14 },
-  Phone: { bg: '#3DD6B5', border: '#22A88B', highlight: '#7FF0D6', shape: 'dot', size: 14 },
+  Person: { bg: '#5AA9FF', border: '#2F7FD6', highlight: '#AADEFF', shape: 'dot', size: 20 },
+  Account: { bg: '#F2B544', border: '#A66E0C', highlight: '#FFE1A6', shape: 'square', size: 16 },
+  Phone: { bg: '#3DD6B5', border: '#167D69', highlight: '#9AF7E2', shape: 'triangle', size: 14 },
   Transaction: { bg: '#8D87B3', border: '#5E5986', highlight: '#A59FC4', shape: 'dot', size: 8 },
   Case: { bg: '#EDF2FA', border: '#A59FC4', highlight: '#FFFFFF', shape: 'diamond', size: 26 },
-  Location: { bg: '#A98BFF', border: '#7A5CE0', highlight: '#C7B4FF', shape: 'dot', size: 16 },
-  Organization: { bg: '#C9C3E8', border: '#8D87B3', highlight: '#E3DFF5', shape: 'square', size: 18 },
+  Location: { bg: '#A98BFF', border: '#7A5CE0', highlight: '#C7B4FF', shape: 'diamond', size: 15 },
+  Organization: { bg: '#C9C3E8', border: '#8D87B3', highlight: '#E3DFF5', shape: 'hexagon', size: 17 },
   Document: { bg: '#4A5B7C', border: '#233350', highlight: '#6B7DA0', shape: 'box', size: 12 }
 };
 
@@ -26,17 +27,22 @@ const EDGE_STYLES = {
   FILED_UNDER: { color: '#3A4D72', width: 0.8, dashes: [2, 3], arrow: false }
 };
 
-export default function GraphView({ graph, onSelect, darkMode = false, height = '560px' }) {
+export default function GraphView({ graph, analysis, onSelect, darkMode = false, height = '560px' }) {
   const containerRef = useRef(null);
   const networkRef = useRef(null);
   const nodesDataSetRef = useRef(null);
   const edgesDataSetRef = useRef(null);
+  const fitAfterSettling = useRef(false);
 
   // View & Filter States
   const [viewMode, setViewMode] = useState('clean'); // 'clean' (Entities & Flow) vs 'full' (All Nodes)
   const [layoutMode, setLayoutMode] = useState('forceAtlas2'); // 'forceAtlas2', 'hierarchical', 'barnesHut'
   const [physicsActive, setPhysicsActive] = useState(true);
-  const [selectedNode, setSelectedNode] = useState(null);
+  const [colorMode, setColorMode] = useState('entities');
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const states = useMemo(() => findingStates(analysis?.leads), [analysis?.leads]);
   const [searchQuery, setSearchQuery] = useState('');
   const [minDegree, setMinDegree] = useState(0); // 0 = show all, 1 = hide isolated, 2+ = show hubs
 
@@ -54,7 +60,8 @@ export default function GraphView({ graph, onSelect, darkMode = false, height = 
   const [enabledTypes, setEnabledTypes] = useState({
     Person: true,
     Account: true,
-    Case: true,
+    Case: false,
+    Phone: true,
     Location: true,
     Organization: true,
     Document: false,
@@ -67,7 +74,8 @@ export default function GraphView({ graph, onSelect, darkMode = false, height = 
       setEnabledTypes({
         Person: true,
         Account: true,
-        Case: true,
+        Case: false,
+        Phone: true,
         Location: true,
         Organization: true,
         Document: false,
@@ -78,6 +86,7 @@ export default function GraphView({ graph, onSelect, darkMode = false, height = 
         Person: true,
         Account: true,
         Case: true,
+        Phone: true,
         Location: true,
         Organization: true,
         Document: true,
@@ -93,20 +102,23 @@ export default function GraphView({ graph, onSelect, darkMode = false, height = 
   // Calculate degrees to support degree filtering
   const degreeMap = useMemo(() => {
     if (!graph || !graph.edges) return {};
-    const deg = {};
+    const visible = new Set(graph.nodes.filter(n => enabledTypes[n.type]).map(n => n.id));
+    const neighbors = new Map([...visible].map(id => [id, new Set()]));
     graph.edges.forEach(e => {
-      deg[e.source] = (deg[e.source] || 0) + 1;
-      deg[e.target] = (deg[e.target] || 0) + 1;
+      if (e.source === e.target || !visible.has(e.source) || !visible.has(e.target)) return;
+      if (viewMode === 'clean' && ['SENT_FROM', 'SENT_TO'].includes(e.type)) return;
+      neighbors.get(e.source).add(e.target);
+      neighbors.get(e.target).add(e.source);
     });
-    return deg;
-  }, [graph]);
+    return Object.fromEntries([...neighbors].map(([id, linked]) => [id, linked.size]));
+  }, [graph, enabledTypes, viewMode]);
 
   // Filtered nodes and edges based on mode, types, and degree
   const filteredData = useMemo(() => {
     if (!graph || !graph.nodes || !graph.edges) return { nodes: [], edges: [] };
 
     // In clean mode, exclude Transaction and Document nodes by default
-    let candidateNodes = graph.nodes.filter(n => {
+    const candidateNodes = graph.nodes.filter(n => {
       if (!enabledTypes[n.type]) return false;
       if (viewMode === 'clean' && (n.type === 'Transaction' || n.type === 'Document')) return false;
       const deg = degreeMap[n.id] || 0;
@@ -117,7 +129,7 @@ export default function GraphView({ graph, onSelect, darkMode = false, height = 
     const candidateNodeIds = new Set(candidateNodes.map(n => n.id));
 
     // Edges
-    let candidateEdges = graph.edges.filter(e => {
+    const candidateEdges = graph.edges.filter(e => {
       if (!candidateNodeIds.has(e.source) || !candidateNodeIds.has(e.target)) return false;
       if (viewMode === 'clean') {
         // In clean mode, skip SENT_FROM and SENT_TO because transactions connect via direct TRANSACTED_WITH
@@ -131,7 +143,7 @@ export default function GraphView({ graph, onSelect, darkMode = false, height = 
       const base = NODE_THEMES[n.type] || { bg: '#8D87B3', border: '#5E5986', shape: 'dot', size: 10 };
       // Case nodes are white on the dark canvas; on the light canvas they switch to navy to stay visible.
       const theme = !darkMode && n.type === 'Case' ? { ...base, bg: '#0A1020', border: '#0A1020', highlight: '#233350' } : base;
-      const isSelected = selectedNode && selectedNode.id === n.id;
+      const mark = findingMark[states.get(n.id)];
       const isPerson = n.type === 'Person';
       const isCase = n.type === 'Case';
 
@@ -141,20 +153,20 @@ export default function GraphView({ graph, onSelect, darkMode = false, height = 
       return {
         id: n.id,
         label: labelText,
-        title: `${n.type}: ${n.label} (${n.id})`,
+        title: [n.type, n.label || n.id, mark?.label].filter(Boolean).join(' · '),
         shape: theme.shape,
-        size: isSelected ? theme.size * 1.3 : theme.size,
+        size: theme.size,
         color: {
-          background: theme.bg,
-          border: isSelected ? '#ffffff' : theme.border,
+          background: colorMode === 'review' ? mark?.color || (darkMode ? '#7385a1' : '#9caec8') : theme.bg,
+          border: mark?.color || theme.border,
           highlight: {
             background: theme.highlight,
             border: '#ffffff'
           }
         },
-        borderWidth: isSelected ? 4 : isPerson ? 2.5 : 1.5,
+        borderWidth: mark ? 3.5 : 1.5,
         font: {
-          size: isPerson || isCase ? 12 : 10,
+          size: isPerson || isCase ? 14 : 12,
           bold: isPerson || isCase,
           color: darkMode ? '#f8fafc' : '#0f172a',
           background: darkMode ? 'rgba(15, 23, 42, 0.75)' : 'rgba(255, 255, 255, 0.85)',
@@ -166,7 +178,7 @@ export default function GraphView({ graph, onSelect, darkMode = false, height = 
     });
 
     // Formatting Vis edges
-    const visEdges = candidateEdges.map((e, idx) => {
+    const visEdges = candidateEdges.map(e => {
       const style = EDGE_STYLES[e.type] || { color: '#94a3b8', width: 1, dashes: false, arrow: false };
       let edgeTitle = e.type;
       if (e.attrs && e.attrs.amount_paid) {
@@ -174,7 +186,7 @@ export default function GraphView({ graph, onSelect, darkMode = false, height = 
       }
 
       return {
-        id: `e-${idx}`,
+        id: e.id,
         from: e.source,
         to: e.target,
         title: edgeTitle,
@@ -196,14 +208,14 @@ export default function GraphView({ graph, onSelect, darkMode = false, height = 
     });
 
     return { nodes: visNodes, edges: visEdges };
-  }, [graph, enabledTypes, viewMode, minDegree, selectedNode, darkMode, degreeMap]);
+  }, [graph, enabledTypes, viewMode, minDegree, darkMode, degreeMap, colorMode, states]);
 
   // Initialize and update Vis Network
   useEffect(() => {
     if (!containerRef.current) return;
 
-    const nodesDataSet = new DataSet(filteredData.nodes);
-    const edgesDataSet = new DataSet(filteredData.edges);
+    const nodesDataSet = new DataSet();
+    const edgesDataSet = new DataSet();
     nodesDataSetRef.current = nodesDataSet;
     edgesDataSetRef.current = edgesDataSet;
 
@@ -225,7 +237,6 @@ export default function GraphView({ graph, onSelect, darkMode = false, height = 
     } else if (layoutMode === 'barnesHut') {
       layoutConfig = { hierarchical: false };
       physicsConfig = {
-        enabled: physicsActive,
         solver: 'barnesHut',
         barnesHut: {
           gravitationalConstant: -18000,
@@ -241,7 +252,6 @@ export default function GraphView({ graph, onSelect, darkMode = false, height = 
       // Default: forceAtlas2Based
       layoutConfig = { hierarchical: false };
       physicsConfig = {
-        enabled: physicsActive,
         solver: 'forceAtlas2Based',
         forceAtlas2Based: {
           gravitationalConstant: -130,
@@ -265,20 +275,24 @@ export default function GraphView({ graph, onSelect, darkMode = false, height = 
         navigationButtons: true,
         keyboard: true
       },
-      layout: layoutConfig,
+      layout: { randomSeed: 42, ...layoutConfig },
       physics: physicsConfig
     };
 
     const network = new Network(containerRef.current, { nodes: nodesDataSet, edges: edgesDataSet }, options);
     networkRef.current = network;
+    network.on('stabilized', () => {
+      if (!fitAfterSettling.current) return;
+      fitAfterSettling.current = false;
+      network.fit({ animation: reducedMotion ? false : { duration: 350, easingFunction: 'easeInOutQuad' } });
+    });
 
     // Node Click & Selection Handling with Spotlight effect
     network.on('click', params => {
       if (params.nodes.length > 0) {
         const clickedId = params.nodes[0];
-        const rawNode = graph.nodes.find(n => n.id === clickedId);
-        setSelectedNode(rawNode || null);
-        if (rawNode && onSelect) onSelect(rawNode);
+        const rawNode = nodesDataSet.get(clickedId)?.raw;
+        if (rawNode) onSelectRef.current?.(rawNode);
 
         // Spotlight: highlight 1-hop connected neighbors, dim distant nodes
         const connectedNodeIds = new Set(network.getConnectedNodes(clickedId));
@@ -295,7 +309,6 @@ export default function GraphView({ graph, onSelect, darkMode = false, height = 
         nodesDataSet.update(updateNodes);
       } else {
         // Reset spotlight on background click
-        setSelectedNode(null);
         const resetNodes = [];
         nodesDataSet.forEach(node => {
           resetNodes.push({ id: node.id, opacity: 1 });
@@ -305,43 +318,60 @@ export default function GraphView({ graph, onSelect, darkMode = false, height = 
     });
 
     return () => {
-      if (network) network.destroy();
+      fitAfterSettling.current = false;
+      networkRef.current = null;
+      network.destroy();
     };
-  }, [filteredData, layoutMode, physicsActive]);
+  }, [layoutMode, reducedMotion]);
+
+  useEffect(() => {
+    const nodes = nodesDataSetRef.current;
+    const edges = edgesDataSetRef.current;
+    if (!networkRef.current) return;
+    const nodeIds = new Set(filteredData.nodes.map(n => n.id));
+    const edgeIds = new Set(filteredData.edges.map(e => e.id));
+    const removedNodes = nodes.getIds().filter(id => !nodeIds.has(id));
+    const removedEdges = edges.getIds().filter(id => !edgeIds.has(id));
+    fitAfterSettling.current ||= physicsActive && layoutMode !== 'hierarchical' &&
+      (nodes.length !== nodeIds.size || removedNodes.length > 0);
+    edges.remove(removedEdges);
+    nodes.remove(removedNodes);
+    nodes.update(filteredData.nodes);
+    edges.update(filteredData.edges);
+  }, [filteredData, layoutMode, reducedMotion, physicsActive]);
+
+  useEffect(() => {
+    networkRef.current?.setOptions({ physics: { enabled: physicsActive && layoutMode !== 'hierarchical' } });
+  }, [physicsActive, layoutMode, reducedMotion]);
 
   // Search & Focus function
   const handleSearch = e => {
     e.preventDefault();
     if (!searchQuery.trim() || !networkRef.current) return;
     const q = searchQuery.toLowerCase().trim();
-    const match = graph.nodes.find(
-      n => n.id.toLowerCase().includes(q) || (n.label && n.label.toLowerCase().includes(q))
+    const match = filteredData.nodes.find(
+      n => n.id.toLowerCase().includes(q) || n.raw.label?.toLowerCase().includes(q)
     );
     if (match) {
       networkRef.current.focus(match.id, {
         scale: 1.25,
-        animation: { duration: 600, easingFunction: 'easeInOutQuad' }
+        animation: reducedMotion ? false : { duration: 450, easingFunction: 'easeInOutQuad' }
       });
       networkRef.current.selectNodes([match.id]);
-      setSelectedNode(match);
-      if (onSelect) onSelect(match);
+      onSelect?.(match.raw);
     }
   };
 
   // Fit View / Center
   const handleFitView = () => {
     if (networkRef.current) {
-      networkRef.current.fit({ animation: { duration: 500, easingFunction: 'easeInOutQuad' } });
+      networkRef.current.fit({ animation: reducedMotion ? false : { duration: 350, easingFunction: 'easeInOutQuad' } });
     }
   };
 
   // Toggle Physics Play/Pause
   const togglePhysics = () => {
-    const nextState = !physicsActive;
-    setPhysicsActive(nextState);
-    if (networkRef.current) {
-      networkRef.current.setOptions({ physics: { enabled: nextState } });
-    }
+    setPhysicsActive(!physicsActive);
   };
 
   return (
@@ -378,6 +408,10 @@ export default function GraphView({ graph, onSelect, darkMode = false, height = 
             <option value="hierarchical">Flow Hierarchy (Tree L→R)</option>
             <option value="barnesHut">Organic Spread (Barnes-Hut)</option>
           </select>
+          <select className="graph-select" aria-label="Node colours" value={colorMode} onChange={event => setColorMode(event.target.value)}>
+            <option value="entities">Colour by entity</option>
+            <option value="review">Colour by review status</option>
+          </select>
         </div>
 
         <div className="toolbar-right">
@@ -398,15 +432,16 @@ export default function GraphView({ graph, onSelect, darkMode = false, height = 
           {/* Physics Play / Pause */}
           <button
             onClick={togglePhysics}
+            disabled={layoutMode === 'hierarchical'}
             className={`graph-icon-btn ${!physicsActive ? 'paused' : ''}`}
             title={physicsActive ? 'Freeze physics positions' : 'Resume layout physics'}
           >
-            {physicsActive ? '⏸ Freeze' : '▶ Relax'}
+            {physicsActive ? 'Freeze' : 'Relax'}
           </button>
 
           {/* Fit View */}
           <button onClick={handleFitView} className="graph-icon-btn" title="Zoom to fit all nodes">
-            ⛶ Fit View
+            Fit view
           </button>
         </div>
       </div>
@@ -422,6 +457,7 @@ export default function GraphView({ graph, onSelect, darkMode = false, height = 
             <button
               key={type}
               onClick={() => toggleType(type)}
+              aria-pressed={isEnabled}
               className={`type-pill ${isEnabled ? 'active' : 'disabled'}`}
               style={{
                 borderColor: isEnabled ? theme.border : 'transparent',
@@ -465,8 +501,8 @@ export default function GraphView({ graph, onSelect, darkMode = false, height = 
         <div className="legend-items">
           <span><i style={{ background: '#F2B544' }} /> Transacted With / Fund Flow</span>
           <span><i style={{ background: '#5AA9FF' }} /> Owns Account</span>
-          <span><i style={{ background: '#3DD6B5', borderStyle: 'dashed' }} /> Call Intercept</span>
-          <span><i style={{ background: '#C9C3E8' }} /> Case Link</span>
+          <span><i style={{ background: '#3DD6B5', borderStyle: 'dashed' }} /> Calls</span>
+          {Object.values(findingMark).map(mark => <span key={mark.label}><i style={{ background: mark.color }} /> {mark.label}</span>)}
         </div>
         <div className="legend-tip">
           Click any node to spotlight its direct network · Click background to reset

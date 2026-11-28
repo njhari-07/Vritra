@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Map, Marker, NavigationControl, LngLatBounds, addProtocol, setWorkerUrl } from 'maplibre-gl';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Map as MapLibreMap, Marker, NavigationControl, LngLatBounds, addProtocol, setWorkerUrl } from 'maplibre-gl';
 import { Crosshair, MapPin, Scan } from 'lucide-react';
 import { layers, namedFlavor } from '@protomaps/basemaps';
 import { Protocol } from 'pmtiles';
 import { Button } from '@/components/ui/button';
+import { formatCaseTime } from '../case-time';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import land from '../assets/reference-land.geojson?url';
@@ -96,7 +97,16 @@ export default function PlaceMap({ entries, onSource, darkMode }) {
   const [failed, setFailed] = useState(false);
   const [tileError, setTileError] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
-  const selected = entries.find(entry => entry.id === selectedId);
+  const groups = useMemo(() => {
+    const places = new Map();
+    for (const entry of entries) {
+      const { match } = entry.review;
+      if (!places.has(match.id)) places.set(match.id, { match, records: [] });
+      places.get(match.id).records.push(entry);
+    }
+    return places;
+  }, [entries]);
+  const selected = groups.get(selectedId);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -121,7 +131,7 @@ export default function PlaceMap({ entries, onSource, darkMode }) {
     let map;
     try {
       setReady(false);
-      map = new Map({
+      map = new MapLibreMap({
         container: container.current, center: [78.6, 21.3], zoom: 3.5, maxZoom: 17, renderWorldCopies: false,
         cooperativeGestures: true, attributionControl: false, style: mapStyle(assets, darkMode),
       });
@@ -144,15 +154,33 @@ export default function PlaceMap({ entries, onSource, darkMode }) {
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    const markers = entries.map(entry => {
-      const { lon, lat, name, geometry } = entry.review.match;
+    const markers = [...groups.values()].map(({ match, records }) => {
+      const { lon, lat, id, name, geometry } = match;
       const element = document.createElement('button');
       element.type = 'button';
       element.className = 'place-map-marker';
       element.dataset.geometry = geometry;
       element.title = name;
-      element.setAttribute('aria-label', `${geometry === 'area' ? 'Area' : 'Site'} on map · ${name}`);
-      element.addEventListener('click', () => setSelectedId(entry.id));
+      const count = records.length;
+      if (count > 1) {
+        const badge = document.createElement('span');
+        badge.className = 'place-map-marker-count';
+        badge.textContent = count;
+        element.append(badge);
+      }
+      const names = [...new Set(records.filter(record => record.place.relation === 'reported_presence')
+        .map(record => record.review.person?.label || record.place.subject).filter(Boolean))];
+      const events = records.filter(record => record.place.relation === 'event_location').map(record => record.place.subject).filter(Boolean);
+      const captions = names.length ? names : [...new Set(events)];
+      if (captions.length) {
+        const caption = document.createElement('span');
+        caption.className = 'place-map-marker-caption';
+        caption.textContent = captions.length > 2 ? `${captions.slice(0, 2).join(' · ')} +${captions.length - 2}` : captions.join(' · ');
+        element.append(caption);
+      }
+      element.setAttribute('aria-label', [geometry === 'area' ? 'Area on map' : 'Site on map', name,
+        `${count} source ${count === 1 ? 'record' : 'records'}`, ...captions].join(' · '));
+      element.addEventListener('click', () => setSelectedId(id));
       return new Marker({ element, anchor: geometry === 'area' ? 'center' : 'bottom' })
         .setLngLat([lon, lat]).addTo(map);
     });
@@ -163,7 +191,7 @@ export default function PlaceMap({ entries, onSource, darkMode }) {
     else map.once('load', showAreas);
     fitPlaces(map, entries);
     return () => { map.off('load', showAreas); markers.forEach(marker => marker.remove()); };
-  }, [entries, assets, darkMode]);
+  }, [entries, groups, assets, darkMode]);
 
   const streetDetail = assets?.some(asset => asset.id === 'south-karnataka');
   const countryOverview = assets?.some(asset => asset.id === 'india');
@@ -197,15 +225,23 @@ export default function PlaceMap({ entries, onSource, darkMode }) {
     {selected && <div className="place-map-selection">
       <MapPin aria-hidden="true" size={20} />
       <div>
-        <strong>{selected.review.match.name}</strong>
-        <div>{selected.review.match.geometry === 'area' ? 'Area reference' : 'Site pin'} · {selected.place.text}</div>
+        <strong>{selected.match.name}</strong>
+        <div>{selected.match.geometry === 'area' ? 'Area reference' : 'Site pin'} · {selected.records.length} source {selected.records.length === 1 ? 'record' : 'records'}</div>
       </div>
       <div className="place-actions">
-        <Button size="sm" variant="outline" disabled={failed} onClick={() => fitPlaces(mapRef.current, [selected])}>
+        <Button size="sm" variant="outline" disabled={failed} onClick={() => fitPlaces(mapRef.current, [selected.records[0]])}>
           <Crosshair aria-hidden="true" />Zoom to place
         </Button>
-        <Button size="sm" onClick={() => onSource(selected.id, selected.place.text)}>View evidence</Button>
       </div>
+      <ul className="place-map-sources">
+        {[...selected.records].sort((a, b) => (a.event_time || '9999').localeCompare(b.event_time || '9999')).map(record => (
+          <li key={record.id}>
+            <span><strong>{record.review.person?.label || record.place.subject || record.place.text}</strong>
+              {record.event_time && <time dateTime={record.event_time}>{formatCaseTime(record.event_time, record.time_basis)}</time>}</span>
+            <Button size="sm" onClick={() => onSource(record.id, record.place.text)}>View evidence</Button>
+          </li>
+        ))}
+      </ul>
     </div>}
   </div>;
 }

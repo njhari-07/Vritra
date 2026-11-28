@@ -3,6 +3,13 @@ import { Button } from '@/components/ui/button';
 import './place-evidence.css';
 
 const nameKey = value => value.trim().toLowerCase().replace(/\s+/g, ' ');
+const matchReasons = {
+  normalized_name: 'Same normalized name',
+  reordered_name: 'Same name parts in a different order',
+  initials: 'Matching name parts and initials',
+  spelling_variant: 'Shared name part with a spelling variant',
+  similar_name: 'Similar spelling',
+};
 
 function Sources({ label, entries, onSource }) {
   if (!entries.length) return null;
@@ -27,7 +34,7 @@ function MatchGroup({ items, busy, onDecision, onSource, onEvidence }) {
     {open && items.slice(0, limit).map((candidate, index) => <article className="lead" key={candidate.id}>
       <div>
         <h3>Pair {index + 1}</h3>
-        <p>{(candidate.similarity * 100).toFixed(1)}% name similarity · {candidate.state}</p>
+        <p>{matchReasons[candidate.match_basis] || 'Similar spelling'} · {candidate.state}</p>
         <div className="resolution-sources">
           <Sources label={candidate.left_name} entries={candidate.left_sources} onSource={onSource} />
           <Sources label={candidate.right_name} entries={candidate.right_sources} onSource={onSource} />

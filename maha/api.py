@@ -902,7 +902,8 @@ def create_app(store=None):
         case_scope(u, case_id)
         return JSONResponse([{
             'id': row['id'], 'source': row['source'], 'locator': row['source_locator'], 'passage': row['passage'],
-            'place': row['document_place'], 'event_time': row['event_time'], 'review': row['review'],
+            'place': row['document_place'], 'event_time': row['event_time'], 'time_basis': row['time_basis'],
+            'review': row['review'],
         } for row in ledger.document_places(case_id)], headers={'Cache-Control': 'no-store'})
 
     @app.get('/api/places/{case_id}/{evidence_id}/matches')

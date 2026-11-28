@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { cn } from '../lib/utils';
+import { formatCaseTime } from '../case-time';
 
 /* Findings review (Findings design): leads grouped by technique, each one a self-contained card.
    Every line of text is built from fields the backend returned. Nothing is inferred or invented.
@@ -10,13 +11,18 @@ import { cn } from '../lib/utils';
 const KIND = {
   isolation_forest: {
     title: 'Unusual amount or time', tech: 'ISOLATION FOREST', tone: 'review',
-    blurb: 'Transfers whose size and hour stand out from the rest of their set.',
+    blurb: 'Ranked within comparable transaction groups using amount and, when available, hour.',
     icon: 'M3 12h4l3-8 4 16 3-8h4'
   },
   fund_flow: {
     title: 'Possible money loops', tech: 'FUND FLOW', tone: 'loop',
     blurb: 'Date-ordered, same-currency transfers that come back to where they started.',
     icon: 'M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4'
+  },
+  fund_pattern: {
+    title: 'Transfer patterns', tech: 'FUND FLOW PATTERN', tone: 'loop',
+    blurb: 'Related transfers within a recorded time window. Open the source rows to evaluate the pattern.',
+    icon: 'M3 7h5l8 10h5M3 17h5l8-10h5',
   },
   cross_case: {
     title: 'Seen in more than one case', tech: 'CROSS-CASE', tone: 'trust',
@@ -25,7 +31,7 @@ const KIND = {
   },
   centrality: {
     title: 'Central in the network', tech: 'CENTRALITY · COMMUNITY', tone: 'signal',
-    blurb: 'Structural context only: who sits between many others. Never a score of guilt.',
+    blurb: 'Ranked by PageRank. Degree, betweenness and community explain each entity’s position.',
     icon: 'M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M3.2 5a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0M17.2 5a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0M3.2 19a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0M17.2 19a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0M6.4 6.4l4.2 4.2M17.6 6.4l-4.2 4.2M6.4 17.6l4.2-4.2M17.6 17.6l-4.2-4.2'
   }
 };
@@ -51,14 +57,20 @@ const DECISION_ON = {
 
 const kindOf = l => (l.techniques.includes('isolation_forest') ? 'isolation_forest'
   : l.techniques.includes('fund_flow') ? 'fund_flow'
-    : l.techniques.includes('cross_case') ? 'cross_case' : 'centrality');
+    : l.techniques.includes('fund_pattern') ? 'fund_pattern'
+      : l.techniques.includes('cross_case') ? 'cross_case' : 'centrality');
+const patternLabels = {
+  fan_in: 'Fan-in · one recipient',
+  fan_out: 'Fan-out · one sender',
+  rapid_pass_through: 'Rapid pass-through',
+  scatter_gather: 'Split and recombine',
+};
 const money = (v, cur) => {
   const n = Number(v);
   if (!Number.isFinite(n)) return '—';
   return new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + (cur ? ' ' + cur : '');
 };
 const hh = h => (h == null ? '—' : String(h).padStart(2, '0') + ':00 UTC');
-const day = t => (t ? new Date(t).toISOString().slice(0, 10) : '—');
 const ref = l => 'F-' + l.id.slice(0, 6).toUpperCase();
 const scopeLabel = s => (s ? s.replace(':', ' · ') : '');
 
@@ -87,7 +99,6 @@ function IsolationBody({ l, ctx }) {
   const n = Number(amount);
   const sizeNote = amounts.length > 1 && n === Math.max(...amounts) ? 'Largest flagged in this set'
     : amounts.length > 1 && n === Math.min(...amounts) ? 'Smallest flagged in this set' : null;
-  const offHours = hour != null && (hour < 9 || hour >= 18);
   return (
     <div className="tw:grid tw:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] tw:items-end tw:gap-x-7 tw:gap-y-4 tw:max-sm:grid-cols-1">
       <div className="tw:grid tw:min-w-0 tw:gap-1">
@@ -97,17 +108,17 @@ function IsolationBody({ l, ctx }) {
           <span className="tw:font-mono tw:text-[13px] tw:text-muted-foreground">{cur}</span>
         </span>
         <span className="tw:text-[13px] tw:text-muted-foreground">
-          Sent {day(a.event_time)} at {hh(hour)}{a.payment_format ? ` · ${a.payment_format}` : ''}
+          {formatCaseTime(a.event_time, a.time_basis)}{a.payment_format ? ` · ${a.payment_format}` : ''}
         </span>
       </div>
       <div className="tw:grid tw:gap-2">
         <div className="tw:flex tw:justify-between tw:gap-2 tw:text-xs">
           <span className="tw:whitespace-nowrap tw:text-muted-foreground">Unusual in this set</span>
-          <span className="tw:font-mono tw:whitespace-nowrap tw:text-review">{l.behavior_score?.toFixed(2)} · #{ctx.rank} of {g.items.length}</span>
+          <span className="tw:font-mono tw:whitespace-nowrap tw:text-review">{l.behavior_score?.toFixed(2)} · #{ctx.rank} of {g.items.length} shown</span>
         </div>
         <Bar pct={(l.behavior_score ?? 0) * 100} className="tw:bg-review" />
         <div className="tw:flex tw:flex-wrap tw:gap-1.5">
-          <Pill className="tw:bg-muted tw:text-foreground/80">{hh(hour)}{offHours ? ' · outside 09–18' : ''}</Pill>
+          <Pill className="tw:bg-muted tw:text-foreground/80">{hour == null ? 'Amount only' : `Model hour ${hh(hour)}`}</Pill>
           {sizeNote && <Pill className="tw:bg-muted tw:text-foreground/80">{sizeNote}</Pill>}
         </div>
       </div>
@@ -117,8 +128,7 @@ function IsolationBody({ l, ctx }) {
 
 function LoopBody({ l, ctx }) {
   const hops = (l.transaction_ids || [])
-    .map(id => ({ id, e: ctx.txEdge(id), t: ctx.node(id) }))
-    .sort((x, y) => String(x.t?.attrs?.event_time || '').localeCompare(String(y.t?.attrs?.event_time || '')));
+    .map(id => ({ id, e: ctx.txEdge(id), t: ctx.node(id) }));
   const route = hops.length && hops[0].e ? [hops[0].e.source, ...hops.map(h => h.e?.target)] : [...l.subject_ids, l.subject_ids[0]];
   const label = id => ctx.node(id)?.label || id?.split(':').pop()?.slice(0, 8) || '?';
   return (
@@ -140,7 +150,7 @@ function LoopBody({ l, ctx }) {
       <div className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] tw:gap-2">
         {hops.map((h, i) => (
           <div key={h.id} className="tw:grid tw:gap-0.5 tw:rounded-xl tw:border tw:border-border tw:bg-background tw:px-3 tw:py-2.5">
-            <span className="tw:font-mono tw:text-[11px] tw:text-muted-foreground">HOP {i + 1} · {day(h.t?.attrs?.event_time)}</span>
+            <span className="tw:font-mono tw:text-[11px] tw:text-muted-foreground">Hop {i + 1} · {formatCaseTime(h.e?.attrs?.event_time, h.e?.attrs?.time_basis)}</span>
             <strong className="tw:text-[15px] tw:text-foreground tw:tabular-nums">{money(h.t?.attrs?.amount_paid, h.t?.attrs?.payment_currency)}</strong>
           </div>
         ))}
@@ -161,6 +171,21 @@ function CrossBody({ l, ctx }) {
         <strong className="tw:font-display tw:text-[22px] tw:text-foreground">{name}</strong>
         <div className="tw:flex tw:flex-wrap tw:gap-1.5">{l.case_ids.map(c => <Pill key={c} className="tw:bg-trust/14 tw:text-trust">{c}</Pill>)}</div>
       </div>
+    </div>
+  );
+}
+
+function PatternBody({ l, ctx }) {
+  const transfers = l.transaction_ids.map(ctx.txEdge).filter(Boolean);
+  return (
+    <div className="tw:grid tw:gap-2">
+      <strong className="tw:text-lg">{patternLabels[l.pattern]}</strong>
+      <ul className="tw:m-0 tw:grid tw:list-none tw:gap-2 tw:p-0">
+        {transfers.map(transfer => <li key={transfer.id} className="tw:flex tw:flex-wrap tw:justify-between tw:gap-2 tw:rounded-lg tw:border tw:border-border tw:bg-background tw:px-3 tw:py-2">
+          <span>{ctx.node(transfer.source)?.label || transfer.source} → {ctx.node(transfer.target)?.label || transfer.target}</span>
+          <span className="tw:text-sm tw:text-muted-foreground">{money(transfer.attrs.amount_paid, transfer.attrs.payment_currency)} · {formatCaseTime(transfer.attrs.event_time)}</span>
+        </li>)}
+      </ul>
     </div>
   );
 }
@@ -188,18 +213,21 @@ function CentralityBody({ l, ctx }) {
   );
 }
 
-const BODY = { isolation_forest: IsolationBody, fund_flow: LoopBody, cross_case: CrossBody, centrality: CentralityBody };
+const BODY = { isolation_forest: IsolationBody, fund_flow: LoopBody, fund_pattern: PatternBody, cross_case: CrossBody, centrality: CentralityBody };
 
 function details(l, kind, ctx) {
   if (kind === 'isolation_forest') return [
-    ['Model', l.model], ['Inputs', l.model_inputs ? `log1p(amount) = ${l.model_inputs.log1p_amount_paid.toFixed(2)} · hour = ${l.model_inputs.hour_utc}` : '—'],
-    ['Scope', scopeLabel(l.score_scope)], ['Score meaning', 'Rank within this set only, not a probability']];
+    ['Model', l.model], ['Inputs', l.model_inputs ? `log1p(amount) = ${l.model_inputs.log1p_amount_paid.toFixed(2)}${l.model_inputs.hour_utc == null ? '' : ` · UTC hour = ${l.model_inputs.hour_utc}`}` : '—'],
+    ['Scope', scopeLabel(l.score_scope)], ['Score meaning', 'Relative anomaly rank within the fitted transaction group']];
   if (kind === 'fund_flow') return [
-    ['Rule', 'Chronological, same currency, ≤ 4 hops'], ['Transactions', String(l.transaction_ids?.length ?? 0)],
+    ['Rule', 'Chronological, same currency, up to 5 hops'], ['Transactions', String(l.transaction_ids?.length ?? 0)],
     ['Accounts', l.subject_ids.map(id => ctx.node(id)?.label || id).join(', ')], ['Meaning', 'Possible route, not proof of identical funds']];
+  if (kind === 'fund_pattern') return [
+    ['Matched rows', String(l.transaction_ids.length)], ['Method', 'Time-window rules on completed transfers with matching currency and time basis'],
+    ['Review', 'Check account context, supporting docs and ordinary payment explanations']];
   if (kind === 'centrality') return [
     ['Community', l.structural_context?.community != null ? `Louvain #${l.structural_context.community + 1}` : '—'],
-    ['Cases', l.case_ids.join(', ')], ['Excluded', 'Documents and evidence nodes'], ['Meaning', 'Position, not suspicion']];
+    ['Cases', l.case_ids.join(', ')], ['Excluded from scoring', 'Case, document, and evidence nodes'], ['Meaning', 'Position in the observed network']];
   return [['Cases', l.case_ids.join(', ')], ['Visible because', 'Your token covers these cases']];
 }
 
@@ -270,7 +298,7 @@ function FindingCard({ l, kind, ctx, open, onToggle, onReview, onOpen }) {
   );
 }
 
-export default function FindingsReview({ leads, allLeads, graph, analysis, tabLabel, search, setSearch, onReview, onOpen }) {
+export default function FindingsReview({ leads, graph, analysis, tabLabel, search, setSearch, onReview, onOpen }) {
   const [filter, setFilter] = useState('all');
   const [open, setOpen] = useState(null);
   const [collapsed, setCollapsed] = useState({});
@@ -294,9 +322,9 @@ export default function FindingsReview({ leads, allLeads, graph, analysis, tabLa
       if (!map.has(key)) map.set(key, { key, kind, scope: kind === 'isolation_forest' ? scopeLabel(l.score_scope) : '', items: [] });
       map.get(key).items.push(l);
     });
-    const order = ['fund_flow', 'cross_case', 'isolation_forest', 'centrality'];
+    const order = ['fund_flow', 'fund_pattern', 'cross_case', 'isolation_forest', 'centrality'];
     return [...map.values()]
-      .map(g => ({ ...g, items: [...g.items].sort((a, b) => (b.behavior_score ?? b.structural_context?.betweenness ?? 0) - (a.behavior_score ?? a.structural_context?.betweenness ?? 0)) }))
+      .map(g => ({ ...g, items: [...g.items].sort((a, b) => (b.behavior_score ?? b.structural_context?.pagerank ?? 0) - (a.behavior_score ?? a.structural_context?.pagerank ?? 0)) }))
       .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || b.items.length - a.items.length);
   }, [visible]);
 
@@ -308,11 +336,12 @@ export default function FindingsReview({ leads, allLeads, graph, analysis, tabLa
     return m;
   }, [leads]);
 
-  const all = allLeads || leads;
+  const all = leads;
   const count = s => all.filter(l => (l.review_state || 'pending') === s).length;
   const reviewed = all.length - count('pending');
   const coverage = analysis?.traceability_coverage;
   const blocked = analysis?.blocked_untraceable ?? 0;
+  const anomalyGroups = analysis?.anomaly_status || [];
   const tile = 'tw:grid tw:content-start tw:gap-2 tw:rounded-2xl tw:border tw:border-border tw:bg-card tw:px-5 tw:py-4';
 
   return (
@@ -320,7 +349,7 @@ export default function FindingsReview({ leads, allLeads, graph, analysis, tabLa
       {/* summary tiles */}
       <div className="tw:grid tw:grid-cols-[repeat(auto-fit,minmax(210px,1fr))] tw:gap-3.5">
         <div className={tile}>
-          <span className="tw:text-xs tw:text-muted-foreground">Reviewed (all findings)</span>
+          <span className="tw:text-xs tw:text-muted-foreground">Reviewed in this tab</span>
           <div className="tw:flex tw:items-baseline tw:gap-2"><strong className="tw:font-display tw:text-[28px] tw:text-foreground">{reviewed}</strong><span className="tw:text-sm tw:text-muted-foreground">of {all.length}</span></div>
           <Bar pct={all.length ? (reviewed / all.length) * 100 : 0} className="tw:bg-evidence" />
         </div>
@@ -333,7 +362,7 @@ export default function FindingsReview({ leads, allLeads, graph, analysis, tabLa
           </div>
         </div>
         <div className={tile}>
-          <span className="tw:text-xs tw:text-muted-foreground">Traceable to a source</span>
+          <span className="tw:text-xs tw:text-muted-foreground">Case findings traceable to a source</span>
           <strong className="tw:font-display tw:text-[28px] tw:text-signal">{coverage != null ? `${Math.round(coverage * 100)}%` : '—'}</strong>
           <span className="tw:text-xs tw:text-muted-foreground">{blocked} untraceable lead{blocked === 1 ? '' : 's'} blocked</span>
         </div>
@@ -343,6 +372,19 @@ export default function FindingsReview({ leads, allLeads, graph, analysis, tabLa
           <span className="tw:text-xs tw:text-muted-foreground">Not a probability, not about guilt.</span>
         </div>
       </div>
+
+      {tabLabel === 'Flagged behaviour' && <section className="tw:grid tw:gap-2 tw:rounded-2xl tw:border tw:border-border tw:bg-card tw:p-4" aria-label="Transaction groups scored">
+        <h2 className="tw:m-0 tw:text-base">Transaction groups for Isolation Forest</h2>
+        {anomalyGroups.length ? <ul className="tw:m-0 tw:grid tw:list-none tw:gap-2 tw:p-0">
+          {anomalyGroups.map((group, index) => <li key={group.scope || index} className="tw:flex tw:flex-wrap tw:justify-between tw:gap-2 tw:rounded-lg tw:bg-muted/40 tw:px-3 tw:py-2 tw:text-sm">
+            <span>{group.dataset} · {group.currency} · {group.count} eligible rows</span>
+            <span>{(group.features?.includes('hour_utc') ?? true) ? 'Amount + UTC hour' : 'Amount only'}
+              {group.status === 'insufficient_records' ? ` · needs ${group.min_records ?? 8} rows` : ` · ${group.ranked ?? Math.min(group.count, 5)} ranked for review`}</span>
+          </li>)}
+        </ul> : <p className="tw:m-0 tw:text-sm tw:text-muted-foreground">No eligible payments in this case graph. Statements saved for evidence review can be opened in Quality.</p>}
+      </section>}
+      {tabLabel === 'Flagged behaviour' && (analysis?.fund_flow_truncated || analysis?.fund_patterns_truncated) &&
+        <p role="status" className="tw:m-0 tw:text-sm tw:text-muted-foreground">A fund-flow search reached its result or scan limit. More routes may exist.</p>}
 
       {/* search + filters */}
       <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2.5">

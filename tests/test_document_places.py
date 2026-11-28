@@ -40,7 +40,8 @@ def test_source_backed_places_can_be_confirmed_and_unresolved(tmp_path, monkeypa
         {'locator': {'line': 1}, 'facts': [node('Person', 'local-person', 'Example Person')]},
     ])
     text = ('Example Person was seen at Kempegowda International Airport on 2001-05-17.\n'
-            'Meeting occurred in Bengaluru, Karnataka on 2001-05-18.\n'
+            'Meeting occurred in Bengaluru, Karnataka on 2001-05-18 at 09:25 IST.\n'
+            'Inspection occurred in Mysuru, Karnataka on 2001-05-18 at 09:55.\n'
             'Registered address: Unnamed Warehouse Annex.')
     with TestClient(create_app(store)) as client:
         result = client.post('/api/import/raw-text/PLACES', headers=headers,
@@ -49,23 +50,32 @@ def test_source_backed_places_can_be_confirmed_and_unresolved(tmp_path, monkeypa
         rows = client.get('/api/places/PLACES', headers=headers).json()
         assert client.get('/api/places/EMPTY', headers=headers).json() == []
         presence = next(row for row in rows if row['place']['relation'] == 'reported_presence')
-        city = next(row for row in rows if row['place']['relation'] == 'event_location')
+        city = next(row for row in rows if row['place']['subject'] == 'Meeting')
+        unzoned = next(row for row in rows if row['place']['subject'] == 'Inspection')
         address = next(row for row in rows if row['place']['relation'] == 'address')
         assert all(row['review'] is None for row in rows)
         assert presence['event_time'] == '2001-05-17'
+        assert city['place']['text'] == 'Bengaluru, Karnataka'
+        assert city['event_time'] == '2001-05-18T03:55:00+00:00'
+        assert city['time_basis'] == 'explicit_UTC'
+        assert unzoned['event_time'] == '2001-05-18' and unzoned['time_basis'] == 'date_only'
         route = '/api/places/PLACES/' + presence['id']
         assert client.get('/api/places/EMPTY/' + presence['id'] + '/matches', headers=headers).status_code == 404
         candidate = client.get(route + '/matches', headers=headers).json()[0]
         assert candidate['geometry'] == 'point'
-        assert client.get('/api/places/PLACES/' + city['id'] + '/matches', headers=headers).json()[0]['geometry'] == 'area'
+        city_route = '/api/places/PLACES/' + city['id']
+        city_candidate = client.get(city_route + '/matches', headers=headers).json()[0]
+        assert city_candidate['geometry'] == 'area'
         review = client.put(route, headers=headers, json={'status': 'confirmed', 'match_id': candidate['id'],
                                                          'person_id': 'local-person'})
         assert review.status_code == 200, review.text
         assert review.json()['person']['id'] == 'local-person'
+        assert client.put(city_route, headers=headers, json={'status': 'confirmed', 'match_id': city_candidate['id']}).status_code == 200
         assert client.put('/api/places/PLACES/' + address['id'], headers=headers,
                           json={'status': 'unresolved'}).status_code == 200
-        event, = client.get('/api/timeline?case=PLACES', headers=headers).json()
+        event, timed = client.get('/api/timeline?case=PLACES', headers=headers).json()
         assert event['kind'] == 'document_place' and event['event_time'] == '2001-05-17'
+        assert timed['kind'] == 'document_place' and timed['event_time'] == city['event_time']
         assert client.get('/api/evidence/' + presence['id'], headers=headers).json()['passage'] in text
         graph = client.get('/api/graph?case=PLACES', headers=headers).json()
         assert not graph['edges']

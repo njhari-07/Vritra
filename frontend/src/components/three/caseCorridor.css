@@ -2,10 +2,10 @@
    Kept in the "legacy" layer with the other graph styles; the .cc prefix makes these win
    over the app-wide legacy button rules. */
 @layer legacy {
-.cc { position: relative; overflow: hidden; border-radius: 14px; border: 1px solid #223055; background: #070b16; color: #dbe4ff;
+.cc { --cc-bar-height: 146px; position: relative; overflow: hidden; border-radius: 14px; border: 1px solid #223055; background: #070b16; color: #dbe4ff;
   font: 13px Inter, -apple-system, sans-serif; text-align: left; }
 .cc *, .cc *::before, .cc *::after { box-sizing: border-box; }
-.cc-stage { position: absolute; inset: 0 340px 96px 0; overflow: hidden; background:
+.cc-stage { position: absolute; inset: 0 340px var(--cc-bar-height) 0; overflow: hidden; background:
   radial-gradient(900px 520px at 50% -8%, #3b2f9a55, transparent 62%),
   radial-gradient(700px 500px at 92% 45%, #0aa0d322, transparent 62%),
   radial-gradient(700px 500px at 4% 85%, #d4208a22, transparent 62%),
@@ -17,7 +17,11 @@
 @keyframes cc-aur { from { transform: translate(-3%, -2%) scale(1); } to { transform: translate(3%, 2%) scale(1.08); } }
 .cc-stage::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, #000a 100%); }
 .cc-c { position: relative; z-index: 1; width: 100%; height: 100%; display: block; cursor: grab; }
-.cc-legend, .cc-mini, .cc-hint, .cc-tip, .cc-layout, .cc-sbar, .cc-cue { z-index: 3; }
+.cc-legend-box, .cc-radar, .cc-hint, .cc-tip, .cc-layout, .cc-sbar, .cc-cue, .cc-frame-status { z-index: 3; }
+.cc-frame-status { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); pointer-events: none;
+  max-width: calc(100% - 30px); padding: 7px 13px; border: 1px solid #455c83; white-space: nowrap;
+  border-radius: 8px; background: #0b1222f5; color: #c4d4f6; font-size: 13px; font-weight: 650; }
+.cc-frame-status[data-inside='true'] { border-color: #85daff; color: #ecfaff; background: #123751; box-shadow: 0 0 16px #4ac1ff60; }
 
 .cc-layout { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; background: #0d1426cc; border: 1px solid #223055; border-radius: 12px; padding: 4px; }
 .cc .cc-layout button { min-height: 0; background: transparent; border: 1px solid transparent; color: #8fa2d8; border-radius: 9px; padding: 7px 12px;
@@ -34,15 +38,26 @@
 @keyframes cc-wh { 0% { opacity: 1; top: 6px; } 100% { opacity: 0; top: 16px; } }
 @keyframes cc-bob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -6px); } }
 
-.cc-legend { position: absolute; top: 14px; left: 14px; background: #0d1426cc; border: 1px solid #223055; border-radius: 12px; padding: 12px 14px; width: 235px; max-height: calc(100% - 210px); overflow: auto; }
+.cc-legend-box { position: absolute; top: 14px; left: 14px; background: #0d1426ee; border: 1px solid #35466e; border-radius: 12px; max-height: min(54%, calc(100% - 175px)); overflow: auto; }
+.cc-legend-box[open] { width: min(210px, 41%); }
+.cc-legend-box summary { padding: 9px 12px; color: #dbe4ff; font-weight: 650; cursor: pointer; }
+.cc-legend { padding: 0 11px 11px; }
 .cc-legend h4 { margin: 10px 0 6px; font-size: 10px; letter-spacing: .12em; color: #7d8fc4; text-transform: uppercase; font-weight: 600; }
 .cc-legend h4:first-child { margin-top: 0; }
-.cc-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; user-select: none; }
-.cc-row.off { opacity: .3; }
+.cc .cc-row { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 26px; gap: 8px; padding: 3px 4px; text-align: left;
+  font: inherit; color: #dbe4ff; border: 0; border-radius: 5px; background: transparent; box-shadow: none; cursor: pointer; }
+.cc .cc-row:hover { background: #2d4070; }
+.cc .cc-row[aria-pressed='false'] { opacity: .48; text-decoration: line-through; }
+.cc .cc-entity-toggle { justify-content: space-between; }
+.cc-thumbs { display: flex; justify-content: flex-end; gap: 2px; }
+.cc-thumbs img { max-width: 20px; max-height: 20px; }
+.cc-legend-note { margin-top: 8px; }
 .cc-line { width: 24px; height: 0; border-top: 3px solid; }
 .cc-hint { position: absolute; bottom: 10px; left: 14px; right: 40px; background: #0d1426cc; border: 1px solid #223055; border-radius: 99px; padding: 6px 14px; font-size: 12px; color: #9fb0e0;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cc-mini { position: absolute; left: 14px; bottom: 46px; width: 280px; height: 120px; border: 1px solid #223055; border-radius: 10px; cursor: crosshair; }
+.cc-radar { position: absolute; right: 15px; top: 53px; background: #0d1426ee; border: 1px solid #35466e; border-radius: 8px; }
+.cc-radar summary { padding: 5px 8px; cursor: pointer; }
+.cc-mini { display: block; width: 240px; height: auto; border-top: 1px solid #223055; cursor: crosshair; }
 .cc-tip { position: absolute; pointer-events: none; background: #000d; border: 1px solid #334; padding: 5px 9px; border-radius: 8px; display: none; font-size: 12px; white-space: nowrap; }
 
 .cc-panel { position: absolute; top: 0; right: 0; bottom: 0; width: 340px; background: #0b1222; border-left: 1px solid #223055; padding: 18px; overflow: auto; }
@@ -52,27 +67,48 @@
 .cc-tag { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; border: 1px solid; margin: 2px 2px 2px 0; }
 .cc-card { background: #111b33; border: 1px solid #223055; border-radius: 10px; padding: 9px 11px; margin: 7px 0; cursor: pointer; }
 .cc-card:hover { border-color: #5b7cff; }
+.cc-transfer-card { --transfer-color: #70ecc0; border-inline-start: 3px solid var(--transfer-color); }
+.cc-transfer-card[data-direction='outgoing'] { --transfer-color: #ff9ba3; }
+.cc-transfer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 8px; }
+.cc-transfer-head strong { color: #f5f7ff; }
+.cc-transfer-badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 6px; padding: 2px 6px;
+  background: color-mix(in srgb, var(--transfer-color) 16%, #111b33); color: var(--transfer-color); font-size: 12px; font-weight: 750; }
+.cc-transfer-badge span { font-size: 22px; line-height: 1; }
+.cc-transfer-party { margin-top: 5px; overflow-wrap: anywhere; }
+.cc-transfer-party span { color: #9fb0e0; }
 .cc-muted { color: #7d8fc4; font-size: 12px; }
 .cc-btn-ghost { background: transparent !important; border: 1px solid #5b7cff; color: #cdd6ff !important; }
 .cc-btn { display: block; text-align: center; background: #5b7cff; color: #fff; border-radius: 8px; padding: 8px; margin: 10px 0; cursor: pointer; }
 
-.cc-bar { position: absolute; left: 0; right: 340px; bottom: 0; height: 96px; background: #0b1222; border-top: 1px solid #223055; padding: 12px 20px; display: flex; gap: 14px; align-items: center; }
+.cc-bar { position: absolute; left: 0; right: 340px; bottom: 0; height: var(--cc-bar-height); background: #0b1222; border-top: 1px solid #223055; padding: 10px 14px; display: grid; gap: 8px; grid-template-rows: minmax(0, 1fr) auto; }
+.cc-day, .cc-scrub { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.cc-day-events { display: flex; gap: 7px; align-items: center; min-width: 0; overflow-x: auto; padding: 3px; scrollbar-width: thin; flex: 1; }
+.cc .cc-event { display: grid; gap: 2px; flex: 0 0 164px; min-height: 0; padding: 5px 8px; border: 1px solid #2a395e;
+  border-left: 3px solid var(--event-color); border-radius: 7px; background: #131e36; color: #e2e9ff; text-align: left; box-shadow: none; font: inherit; cursor: pointer; }
+.cc .cc-event:hover { background: #223358; }
+.cc-event span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cc-event .cc-event-time { font-size: 11px; font-variant-numeric: tabular-nums; color: var(--event-color); }
 .cc .cc-play { flex: none; min-height: 0; background: #5b7cff; border: 0; color: #fff; border-radius: 99px; width: 38px; height: 38px; font-size: 15px; cursor: pointer; box-shadow: none; transform: none; padding: 0; }
 .cc .cc-play:hover { transform: none; }
 .cc-track { flex: 1; min-width: 0; }
-.cc-ticks { position: relative; height: 18px; margin-top: 8px; }
-.cc-ticks i { position: absolute; bottom: 0; width: 2px; border-radius: 2px; opacity: .85; }
+.cc-ticks { position: relative; height: 8px; }
+.cc-ticks i { position: absolute; bottom: 0; width: 2px; height: 7px; border-radius: 2px; background: #8fa8ff; }
 .cc-range { width: 100%; accent-color: #5b7cff; }
-.cc-read { width: 170px; text-align: right; flex: none; }
-.cc-date { font-size: 24px; font-weight: 700; color: #dbe4ff; }
+.cc-read { flex: 0 0 auto; min-width: 104px; }
+.cc-date { font-size: clamp(14px, 1.65vw, 21px); font-weight: 700; color: #dbe4ff; }
 .cc-cnt { color: #7d8fc4; font-size: 12px; }
 
 /* narrow screens: the story panel steps aside */
 .cc.cc-narrow .cc-panel { display: none; }
 .cc.cc-narrow .cc-stage { right: 0; }
 .cc.cc-narrow .cc-bar { right: 0; }
-.cc.cc-narrow .cc-mini { display: none; }
-.cc.cc-narrow .cc-legend { width: 200px; }
+.cc.cc-narrow .cc-radar { display: none; }
+
+@media (max-width: 550px) {
+  .cc-layout { left: auto; right: 14px; transform: none; }
+  .cc-frame-status { top: 60px; }
+  .cc .cc-event { flex-basis: 135px; }
+}
 
 .cc-empty { display: grid; place-items: center; text-align: center; background: radial-gradient(ellipse at 50% 40%, #16254a 0%, #070b16 78%); }
 .cc-empty > div:last-child { display: grid; gap: 6px; }

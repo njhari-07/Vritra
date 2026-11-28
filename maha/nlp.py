@@ -1,5 +1,6 @@
 """Pretrained NER plus explicit identifier and relation templates; no name-only merge."""
 import re
+import unicodedata
 from functools import lru_cache
 from difflib import SequenceMatcher
 from .store import uid
@@ -79,20 +80,46 @@ def raw_text_records(text):
         }
 
 
+def name_tokens(label):
+    return tuple(re.findall(r"[^\W_]+", unicodedata.normalize('NFKC', label).casefold()))
+
+
+def name_match(left, right, threshold):
+    score = SequenceMatcher(None, ' '.join(left), ' '.join(right), autojunk=False).ratio()
+    if left == right:
+        return ('normalized_name', score) if left else (None, score)
+    if len(left) == len(right) and len(left) > 1:
+        if sorted(left) == sorted(right):
+            return 'reordered_name', score
+        for ordered in (right, right[::-1]):
+            pairs = list(zip(left, ordered, strict=True))
+            if not any(a == b and len(a) > 1 for a, b in pairs):
+                continue
+            differences = [(a, b) for a, b in pairs if a != b]
+            if differences and all(min(len(a), len(b)) == 1 and a[0] == b[0] for a, b in differences):
+                return 'initials', score
+            if len(differences) == 1:
+                a, b = differences[0]
+                if min(len(a), len(b)) >= 4 and SequenceMatcher(None, a, b, autojunk=False).ratio() >= .75:
+                    return 'spelling_variant', score
+    return ('similar_name' if score >= threshold else None), score
+
+
 def candidates(nodes,threshold=0.9):
     from .limits import check
     people=[n for n in nodes if n['type']=='Person'];result=[]
     check(len(people)*(len(people)-1)//2,'CANDIDATE_PAIRS',20000)
+    tokens = {person['id']: name_tokens(person['label']) for person in people}
     for i,a in enumerate(people):
         for b in people[i+1:]:
             aid=a['attrs'].get('authoritative_id');bid=b['attrs'].get('authoritative_id')
             if aid and bid and aid!=bid:continue
-            score=SequenceMatcher(None,' '.join(a['label'].casefold().split()),' '.join(b['label'].casefold().split())).ratio()
-            if score>=threshold:
+            basis, score = name_match(tokens[a['id']], tokens[b['id']], threshold)
+            if basis:
                 left,right=sorted([a['id'],b['id']])
                 first, second = (a, b) if left == a['id'] else (b, a)
                 result.append(dict(id=uid(left,right),left=left,right=right,left_name=first['label'],right_name=second['label'],
-                                   similarity=score,state="pending",left_evidence_ids=first['evidence_ids'],
+                                   similarity=score,match_basis=basis,state="pending",left_evidence_ids=first['evidence_ids'],
                                    right_evidence_ids=second['evidence_ids'],
                                    evidence_ids=sorted(set(a['evidence_ids']+b['evidence_ids']))))
     return sorted(result,key=lambda x:(-x['similarity'],x['id']))

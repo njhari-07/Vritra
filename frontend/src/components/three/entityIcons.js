@@ -158,14 +158,13 @@ function artwork(node, color) {
   return c;
 }
 
-export const RING_FLAG = '#FF6B5B';
 const SIZE = 256, R = 62;
 const cache = new Map();
 
 /* Full node texture: ring (share of the busiest entity's links; coral when a finding names it),
    glowing silhouette with the artwork inside, coloured outline and a "!" badge for flagged entities. */
-export function iconTexture(node, color, { ring = 0, flagged = false } = {}) {
-  const key = `${node.id}|${color}|${flagged ? 1 : 0}|${Math.round(ring * 20)}`;
+export function iconTexture(node, color, { ring = 0, mark } = {}) {
+  const key = `${node.id}|${color}|${mark?.color || ''}|${Math.round(ring * 20)}`;
   if (cache.has(key)) return cache.get(key);
   const k = iconKind(node);
   const sil = k.art === 'laptop' ? 'laptop' : k.sil;
@@ -174,17 +173,17 @@ export function iconTexture(node, color, { ring = 0, flagged = false } = {}) {
   g.translate(SIZE / 2, SIZE / 2);
   g.lineWidth = 7; g.strokeStyle = '#1b2a52'; g.beginPath(); g.arc(0, 0, R * 1.3, 0, 7); g.stroke();
   if (ring > 0) {
-    g.strokeStyle = flagged ? RING_FLAG : color; g.lineCap = 'round';
+    g.strokeStyle = mark?.color || color; g.lineCap = 'round';
     g.beginPath(); g.arc(0, 0, R * 1.3, -Math.PI / 2, -Math.PI / 2 + Math.min(1, ring) * Math.PI * 2); g.stroke();
   }
   g.shadowColor = color; g.shadowBlur = 18; shape(g, sil, R); g.fillStyle = '#0a1128'; g.fill(); g.shadowBlur = 0;
   g.save(); shape(g, sil, R); g.clip(); const s = R * 1.3; g.drawImage(artwork(node, color), -s, -s, 2 * s, 2 * s); g.restore();
   shape(g, sil, R); g.strokeStyle = color; g.lineWidth = 4.5; g.stroke();
-  if (flagged) {
+  if (mark) {
     const bx = R * .95, by = -R * .95, br = 20;
-    g.fillStyle = RING_FLAG; g.beginPath(); g.arc(bx, by, br, 0, 7); g.fill();
+    g.fillStyle = mark.color; g.beginPath(); g.arc(bx, by, br, 0, 7); g.fill();
     g.strokeStyle = '#070b16'; g.lineWidth = 3; g.stroke();
-    g.fillStyle = '#070b16'; g.font = '800 25px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('!', bx, by + 1);
+    g.fillStyle = '#070b16'; g.font = '800 25px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(mark.symbol, bx, by + 1);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
