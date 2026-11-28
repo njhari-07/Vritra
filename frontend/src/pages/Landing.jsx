@@ -131,7 +131,7 @@ const ICONS = {
 const FEATURES = [
   ['source', 'Evidence on every finding', 'Each lead links to the exact record it came from. Leads without a traceable source are blocked, not shown.', 'Every evidence ID is looked up in the ledger before a finding is displayed.'],
   ['cases', 'Links across cases', 'See when the same person or account appears in more than one case, even when no money moves between them.', 'Only exact identifiers and reviewer-approved matches join records across cases.'],
-  ['loop', 'Money that loops', 'Find transfers that return to where they started within four hops, in time order and the same currency.', 'Each step must be later than the one before it; the full path and its rows are shown.'],
+  ['loop', 'Money that loops', 'Find transfers that return to where they started within five hops, in time order and the same currency.', 'Each step must be later than the one before it. The full path and its rows are shown.'],
   ['graph', 'Network structure', 'Centrality and communities show who connects groups, as context for the investigator.', 'Structure is never turned into a score about a person.'],
   ['lock', 'Case-scoped access', 'Each investigator sees only the cases they are cleared for. Results from other cases disappear with access.', 'Every request is checked against the token’s case list on the server.'],
   ['log', 'Full audit trail', 'Imports, reviews and identity decisions are recorded with who made them and when.', 'Decisions are stored as events, so the history can be replayed or reversed.']
@@ -140,8 +140,7 @@ const FEATURES = [
 const RULES = [
   ['#F2B544', 'Every claim has a source', 'If a finding can’t be traced to a record, it isn’t shown.'],
   ['#A98BFF', 'People review, the system suggests', 'Name matches and leads wait for a human decision.'],
-  ['#5AA9FF', 'A connection is not guilt', 'Witnesses and associates stay labelled by their documented role.'],
-  ['#3DD6B5', 'Synthetic data only', 'This academic prototype runs on generated cases and public benchmarks.']
+  ['#5AA9FF', 'A connection is not guilt', 'Witnesses and associates stay labelled by their documented role.']
 ];
 
 function useReveal() {

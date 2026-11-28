@@ -1,42 +1,11 @@
 /* Data helpers for the 3D graph explorer. No rendering code here. */
 
-/**
- * Money loops, using the same rule as the backend's fund-flow finding (maha/analytics.py):
- * a chain of transfers that returns to its starting account within `maxHops`, where every
- * hop is later than the previous one and stays in the same currency and time basis.
- * Returns each loop as an ordered list of the original transfer edges.
- */
-export function findMoneyLoops(edges, maxHops = 4, limit = 50, budget = 20000) {
-  const bySource = new Map();
-  edges.forEach(e => {
-    const a = e.attrs || {};
-    if (e.type !== 'TRANSACTED_WITH' || !a.event_time || a.payment_currency !== a.receiving_currency) return;
-    if (!bySource.has(e.source)) bySource.set(e.source, []);
-    bySource.get(e.source).push(e);
-  });
-  bySource.forEach(list => list.sort((x, y) => (x.attrs.event_time < y.attrs.event_time ? -1 : 1)));
-  const loops = [];
-  let explored = 0;
-  const visit = (origin, current, path, seen) => {
-    if (loops.length >= limit || explored >= budget || path.length >= maxHops) return;
-    for (const e of bySource.get(current) || []) {
-      explored++;
-      const prev = path[path.length - 1];
-      if (prev) {
-        if (new Date(e.attrs.event_time) <= new Date(prev.attrs.event_time)) continue;
-        if (e.attrs.payment_currency !== prev.attrs.payment_currency || e.attrs.time_basis !== prev.attrs.time_basis) continue;
-      }
-      const next = [...path, e];
-      if (e.target === origin && next.length >= 2) loops.push(next);
-      else if (!seen.has(e.target)) visit(origin, e.target, next, new Set(seen).add(e.target));
-      if (loops.length >= limit || explored >= budget) return;
-    }
-  };
-  for (const origin of [...bySource.keys()].sort()) {
-    visit(origin, origin, [], new Set([origin]));
-    if (loops.length >= limit || explored >= budget) break;
-  }
-  return loops;
+export function findingLoops(edges, leads = []) {
+  const byTransaction = new Map(edges.filter(edge => edge.type === 'TRANSACTED_WITH')
+    .map(edge => [edge.attrs.transaction_id, edge]));
+  return leads.filter(lead => lead.techniques.includes('fund_flow') && lead.review_state !== 'not_relevant')
+    .map(lead => (lead.transaction_ids || []).map(id => byTransaction.get(id)))
+    .filter(loop => loop.length >= 2 && loop.every(Boolean));
 }
 
 /** Epoch ms for an edge's event time, or null when the relationship has no date. */

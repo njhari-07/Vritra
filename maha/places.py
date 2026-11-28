@@ -1,6 +1,6 @@
 """Source-backed place mentions and local geocoding."""
 
-from datetime import date
+from datetime import date, datetime, timezone
 from functools import lru_cache
 from http.client import HTTPConnection, HTTPException
 import json
@@ -20,17 +20,21 @@ PLACE_LINES = [
         r'^[ \t]*(?:Witness (?:statement|account):[ \t]*)?(?P<subject>[A-Z][A-Za-z .\'-]{2,78}?)'
         r'[ \t]+was (?:seen|reported|recorded) (?:at|in)[ \t]+(?P<place>[^\r\n;]{2,180})$', re.M | re.I)),
     ('event_location', re.compile(
-        r'^[ \t]*(?P<subject>Incident|Meeting|Delivery|Handover|Search|Pickup|Seizure|Event)'
+        r'^[ \t]*(?P<subject>Incident|Meeting|Delivery|Handover|Search|Pickup|Seizure|Inspection|Hearing|Event)'
         r'[ \t]+(?:took place|occurred|was reported) (?:at|in)[ \t]+(?P<place>[^\r\n;]{2,180})$', re.M | re.I)),
     ('address', re.compile(
         r'^[ \t]*(?P<subject>Registered address|Office address|Address of premises|Police station address|Court address|Place of occurrence)'
         r'[ \t]*:[ \t]*(?P<place>[^\r\n;]{2,180})$', re.M | re.I)),
 ]
-DATE_SUFFIX = re.compile(r'[ \t]+on[ \t]+(\d{4}-\d{2}-\d{2})\.?\s*$', re.I)
+DATE_SUFFIX = re.compile(
+    r'[ \t]+on[ \t]+(?P<date>\d{4}-\d{2}-\d{2})'
+    r'(?:[ \t]+at[ \t]+(?P<clock>\d{2}:\d{2}(?::\d{2})?)(?:[ \t]+(?P<zone>IST|Z|[+-]\d{2}:\d{2}))?)?$',
+    re.I,
+)
 REGIONAL_LINK = 'https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/'
 
 
-def place_record(text, start, end, relation, subject=None, when=None):
+def place_record(text, start, end, relation, subject=None, when=None, time_basis='not_supplied'):
     first = text.rfind('\n', 0, start) + 1
     last = text.find('\n', end)
     last = len(text) if last < 0 else last
@@ -40,7 +44,7 @@ def place_record(text, start, end, relation, subject=None, when=None):
         'locator': {'char_start': first, 'char_end': last, 'place_start': start, 'place_end': end, 'text_label': label},
         'passage': text[first:last], 'method': 'document-place-mention', 'facts': [], 'confidence': None,
         'confidence_basis': 'Place or location association as reported by the source',
-        'event_time': when, 'time_basis': 'date_only' if when else 'not_supplied',
+        'event_time': when, 'time_basis': time_basis,
         'document_place': {'text': text[start:end], 'relation': relation, 'subject': subject},
     }
 
@@ -52,18 +56,28 @@ def document_place_records(text, observations):
             start, end = match.span('place')
             value = match['place'].rstrip(' .\r\t')
             when = None
+            time_basis = 'not_supplied'
             if suffix := DATE_SUFFIX.search(value):
                 try:
-                    when = date.fromisoformat(suffix[1]).isoformat()
+                    when = date.fromisoformat(suffix['date']).isoformat()
                 except ValueError:
                     continue
+                time_basis = 'date_only'
+                if suffix['zone']:
+                    zone = suffix['zone'].upper().replace('IST', '+05:30')
+                    try:
+                        instant = datetime.fromisoformat(f"{when}T{suffix['clock']}{zone}")
+                        when = instant.astimezone(timezone.utc).isoformat(timespec='seconds')
+                        time_basis = 'explicit_UTC'
+                    except ValueError:
+                        pass  # The printed date is still usable if the clock is invalid.
                 value = value[:suffix.start()].rstrip(' .,')
             if len(value) < 2:
                 continue
             end = start + len(value)
             explicit.append((start, end))
             category = 'event_location' if match['subject'].casefold() == 'place of occurrence' else relation
-            yield place_record(text, start, end, category, match['subject'], when)
+            yield place_record(text, start, end, category, match['subject'], when, time_basis)
     seen = set()
     for item in observations:
         locator = item.get('locator', {})

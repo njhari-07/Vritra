@@ -1135,6 +1135,22 @@ header span b {
 /* ==========================================================================
    Model Training Studio Modal & Views
    ========================================================================== */
+.dossier-workflow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 16px;
+}
+.dossier-return { grid-column: 1 / -1; justify-self: end; }
+.dossier-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 22px;
+}
+.dossier-step h2 { margin: 0 0 8px; }
+.dossier-step p { margin: 0 0 12px; }
+.dossier-step .case-actions { margin-top: auto; justify-content: flex-start; }
+
 .intake-studio {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);

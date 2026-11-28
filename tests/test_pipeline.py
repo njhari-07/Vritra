@@ -166,13 +166,81 @@ def test_flow_does_not_infer_same_day_order_from_date_only_transfers():
     assert not fund_flow(graph)['paths']
 
 
-def test_documents_do_not_change_projection():
+def test_case_and_document_nodes_do_not_change_projection():
     g=make_graph();before=projection(g)
     g['nodes'].append({'id':'doc','type':'Document'})
+    g['nodes'].append({'id':'case','type':'Case'})
     g['edges'].append({'source':'doc','target':g['nodes'][0]['id'],'type':'MENTIONED_IN'})
+    g['edges'].append({'source':g['nodes'][0]['id'],'target':'case','type':'INVOLVED_IN_CASE'})
     after=projection(g)
     assert set(before[0].edges)==set(after[0].edges)
     assert set(before[0].nodes)==set(after[0].nodes)
+
+
+@pytest.mark.parametrize(('first', 'second', 'basis'), [
+    ('Devika Sen', 'Devika Senn', 'similar_name'),
+    ('Devika Sen', 'D. Sen', 'initials'),
+    ('Devika Sen', 'Sen Devika', 'reordered_name'),
+    ('S. Ramesh', 'Ramesh Subramanian', 'initials'),
+    ('Mira Khan', 'Meera Khan', None),
+    ('S. R.', 'S. Rohit', None),
+])
+def test_candidate_name_variants(first, second, basis):
+    matches = candidates([
+        {'type':'Person','id':'a','label':first,'attrs':{},'evidence_ids':['left']},
+        {'type':'Person','id':'b','label':second,'attrs':{},'evidence_ids':['right']},
+    ])
+    assert [row['match_basis'] for row in matches] == ([basis] if basis else [])
+
+
+def test_fund_patterns_need_timed_source_rows_and_do_not_infer_order():
+    from maha.fund_patterns import transfer_patterns
+
+    def transfer(sender, receiver, minute, value, *, currency='INR', basis='explicit_UTC', case='C1'):
+        identifier = f'{sender}-{receiver}-{minute}'
+        return {'type':'TRANSACTED_WITH','source':sender,'target':receiver,'case_ids':[case],
+                'evidence_ids':['evidence-'+identifier], 'attrs': {
+                    'event_time':(datetime(2026, 4, 6, tzinfo=timezone.utc) + timedelta(minutes=minute)).isoformat(),
+                    'payment_currency':currency,'receiving_currency':currency,'time_basis':basis,
+                    'amount_paid':str(value),'transaction_id':identifier,
+                }}
+
+    scatter = [transfer('A','B',0,100), transfer('A','C',4,100),
+               transfer('B','Z',14,95), transfer('C','Z',19,90)]
+    fan = [transfer('X','M',60,20), transfer('X','N',70,40), transfer('X','O',79,30),
+           transfer('J','Y',37,20), transfer('K','Y',42,80), transfer('L','Y',55,35)]
+    patterns, truncated = transfer_patterns(scatter + fan)
+    kinds = [kind for kind, _, _ in patterns]
+    assert not truncated
+    assert kinds.count('rapid_pass_through') == 2
+    assert set(kinds) == {'fan_in','fan_out','rapid_pass_through','scatter_gather'}
+    branches = next(ed for kind, ed, _ in patterns if kind == 'scatter_gather')
+    assert [e['attrs']['transaction_id'] for e in branches] == ['A-B-0','A-C-4','B-Z-14','C-Z-19']
+    assert all(e['evidence_ids'] for e in branches)
+    assert not transfer_patterns([transfer('X', peer, n * 61, 100) for n, peer in enumerate('MNO')])[0]
+    assert not transfer_patterns([transfer('A','B',1,100), transfer('B','C',1,100)])[0]
+    assert not transfer_patterns([transfer('A','B',1,100), transfer('B','C',2,100,basis='date_only')])[0]
+    assert not transfer_patterns([transfer('A','B',1,100), transfer('B','C',2,100,currency='USD')])[0]
+    assert not transfer_patterns([transfer('A','B',1,100), transfer('B','C',2,100,case='C2')])[0]
+
+
+def test_analysis_and_review_stay_in_selected_case(store):
+    from maha.api import create_app
+
+    ingest(store, [row()], 'C1')
+    token = store.create_user('reviewer', ['C1', 'EMPTY'])
+    with TestClient(create_app(store), headers={'Authorization':'Bearer '+token}) as client:
+        result = client.get('/api/analysis?case=C1').json()
+        assert result['active_case'] == 'C1' and result['leads']
+        finding = result['leads'][0]
+        route = '/api/leads/' + finding['id'] + '/review'
+        decision = {'state':'not_relevant','reason':'Checked the original.'}
+        assert client.post(route+'?case=EMPTY', json=decision).status_code == 404
+        assert client.post(route+'?case=C1', json=decision).status_code == 200
+        current = client.get('/api/analysis?case=C1').json()
+        assert next(lead for lead in current['leads'] if lead['id']==finding['id'])['review_state'] == 'not_relevant'
+        blank = client.get('/api/analysis?case=EMPTY').json()
+        assert blank['active_case'] == 'EMPTY' and not any(blank[key] for key in ('leads','suspects','metrics'))
 
 
 def test_nonfinancial_cross_case_and_authorization(store):

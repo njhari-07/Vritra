@@ -6,7 +6,8 @@ import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import { forceSimulation, forceLink, forceManyBody, forceCenter, forceX, forceY, forceZ } from 'd3-force-3d';
 import { PanelRightClose, PanelRightOpen, RotateCcw, History } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { findMoneyLoops, edgeTime, groupKey, groupLabel, groupCentres } from './graphData';
+import { findingLoops, edgeTime, groupKey, groupLabel, groupCentres } from './graphData';
+import { findingMark, findingStates } from '../graphFindings';
 import GraphPanel, { TimelineBar } from './GraphPanel';
 import { iconTexture, typeThumb } from './entityIcons';
 import CaseCorridor from './CaseCorridor';
@@ -35,7 +36,7 @@ const edgeColor = l => (l.loop ? LOOP : EDGE_COLORS[l.type] || '#3A4D72');
 // Edges that carry something between entities: animated as moving particles.
 const FLOW = { TRANSACTED_WITH: '#FFD27A', COMMUNICATED_WITH: '#7FF0D6', SENT_TO: '#FFD27A', SENT_FROM: '#FFD27A' };
 const flowColor = l => (l.loop ? LOOP : FLOW[l.type]);
-const DEFAULT_TYPES = { Person: true, Account: true, Case: true, Location: true, Organization: true, Phone: true, Transaction: false, Document: false };
+const DEFAULT_TYPES = { Person: true, Account: true, Case: false, Location: true, Organization: true, Phone: true, Transaction: false, Document: false };
 
 
 const tmpM = new THREE.Matrix4();
@@ -185,7 +186,7 @@ function IconLayer({ nodes, focus, hoveredId, onHover, onPick, flagged, maxDegre
   });
   return nodes.map((n, i) => {
     const lit = !focus || focus.has(n.id);
-    const tex = iconTexture(n, (TYPES[n.type] || FALLBACK).color, { ring: n.degree / maxDegree, flagged: flagged.has(n.id) });
+    const tex = iconTexture(n, (TYPES[n.type] || FALLBACK).color, { ring: n.degree / maxDegree, mark: findingMark[flagged.get(n.id)] });
     return (
       <sprite key={n.id} ref={el => { refs.current[i] = el; }}
         onClick={e => { e.stopPropagation(); if (e.delta > 6) return; onPick(n); }}
@@ -665,7 +666,7 @@ function Backdrop() {
   );
 }
 
-export default function Graph3D({ graph, analysis, onSelect, height = '650px', focusId = null }) {
+export default function Graph3D({ graph, analysis, timelineEvents, onSelect, height = '650px', focusId = null }) {
   const [enabled, setEnabled] = useState(DEFAULT_TYPES);
   const [showFlow, setShowFlow] = useState(true);
   const [autoRotate, setAutoRotate] = useState(true);
@@ -718,8 +719,7 @@ export default function Graph3D({ graph, analysis, onSelect, height = '650px', f
     return { key: 't' + i, z, text: fmtTime(timeAtZ(tl, z), tl) };
   }), [tl]);
 
-  // Money loops, computed on the full graph so they match the backend's finding.
-  const loops = useMemo(() => findMoneyLoops(graph?.edges || []), [graph]);
+  const loops = useMemo(() => findingLoops(graph?.edges || [], analysis?.leads), [graph, analysis?.leads]);
 
   // Copies, because d3 writes positions onto nodes and swaps link ids for objects.
   const data = useMemo(() => {
@@ -855,15 +855,23 @@ export default function Graph3D({ graph, analysis, onSelect, height = '650px', f
     return () => el.removeEventListener('keydown', onKeyDown);
   }, [corridor]);
 
-  const handleWheel = event => {
-    if (!corridor && (dragMode === 'pan' || event.shiftKey || Math.abs(event.deltaX) > 6)) {
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || corridor) return;
+    const onWheel = event => {
+      if (event.target.tagName !== 'CANVAS') return;
+      if (dragMode !== 'pan' && !event.shiftKey && Math.abs(event.deltaX) <= 6) return;
       event.preventDefault();
-      navRef.current.pan?.(event.deltaX * 0.75, -event.deltaY * 0.75);
-    }
-  };
+      event.stopPropagation();
+      // Move the camera opposite the gesture so the graph follows it.
+      navRef.current.pan?.(-event.deltaX * 0.75, event.deltaY * 0.75);
+    };
+    el.addEventListener('wheel', onWheel, { capture: true, passive: false });
+    return () => el.removeEventListener('wheel', onWheel, true);
+  }, [corridor, dragMode, graph]);
 
   // Entities named in at least one finding get the "!" badge and a coral ring.
-  const flagged = useMemo(() => new Set((analysis?.leads || []).flatMap(l => l.subject_ids || [])), [analysis]);
+  const flagged = useMemo(() => findingStates(analysis?.leads), [analysis?.leads]);
   const maxDegree = useMemo(() => Math.max(1, ...nodes.map(n => n.degree)), [nodes]);
   const hubs = useMemo(() => {
     // Name cases and the best-connected people/organisations; account numbers stay unlabelled.
@@ -891,7 +899,7 @@ export default function Graph3D({ graph, analysis, onSelect, height = '650px', f
   if (!graph) return <div className="g3d-empty" style={{ height }}>Loading graph…</div>;
   // Timeline layout = Ayaana's full prototype view (depth = time, icons, legend, radar, story panel).
   if (corridor) {
-    return <CaseCorridor graph={graph} analysis={analysis} onSelect={onSelect} onLayout={switchLayout}
+    return <CaseCorridor graph={graph} analysis={analysis} events={timelineEvents} onSelect={onSelect} onLayout={switchLayout} focusId={focusId}
       height={`max(${height}, 760px)`} />;
   }
 
@@ -900,7 +908,7 @@ export default function Graph3D({ graph, analysis, onSelect, height = '650px', f
   const besidePanel = panelOpen ? 'tw:right-[21.5rem]' : '';
 
   return (
-    <div ref={containerRef} className="g3d" style={{ height }} tabIndex={0} onWheel={handleWheel}>
+    <div ref={containerRef} className="g3d" style={{ height }} tabIndex={0}>
       <Canvas
         camera={{ position: [0, 0, 260], fov: 50, near: 0.5, far: 5000 }}
         dpr={[1, 1.75]}

@@ -1,20 +1,30 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { Box, Network } from 'lucide-react';
 import GraphView from './GraphView';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 // three.js is loaded only when the 3D view is opened.
 const Graph3D = lazy(() => import('./three/Graph3D'));
+const emptyEvents = [];
 
 /**
  * GraphExplorerTab — interactive case graph with a 3D (three.js) and a 2D (vis-network) view.
  * In 3D, clicking an entity opens the details panel; its "View sources" button opens the evidence drawer.
  */
-export default function GraphExplorerTab({ graph, analysis, activeCase, search, setSearch, setSelected, darkMode }) {
+export default function GraphExplorerTab({ graph, analysis, activeCase, search, setSearch, setSelected, darkMode, api }) {
   const [mode, setMode] = useState(() => {
     try { return localStorage.getItem('maha_graph_mode') || '3d'; } catch { return '3d'; }
   });
   const [focusId, setFocusId] = useState(null);
+  const [timeline, setTimeline] = useState(null);
+  useEffect(() => {
+    if (!activeCase || !graph || mode !== '3d') return;
+    const abort = new AbortController();
+    api('/timeline?case=' + encodeURIComponent(activeCase), { signal: abort.signal })
+      .then(events => { if (!abort.signal.aborted) setTimeline({ events }); })
+      .catch(() => { if (!abort.signal.aborted) setTimeline({ error: true }); });
+    return () => abort.abort();
+  }, [activeCase, graph, mode, api]);
 
   const switchMode = m => {
     setMode(m);
@@ -54,16 +64,18 @@ export default function GraphExplorerTab({ graph, analysis, activeCase, search, 
       )}
       {mode === '3d' ? (
         <Suspense fallback={<div className="g3d-empty" style={{ height: '680px' }}>Loading 3D view…</div>}>
-          <Graph3D graph={graph} analysis={analysis} onSelect={setSelected} focusId={focusId} height="680px" />
+          {timeline?.error && <p role="status">Additional timeline records are unavailable. Graph records are still shown.</p>}
+          <Graph3D graph={graph} analysis={analysis} timelineEvents={timeline?.events || emptyEvents}
+            onSelect={setSelected} focusId={focusId} height="680px" />
         </Suspense>
       ) : (
-        <GraphView graph={graph} onSelect={setSelected} darkMode={darkMode} height="650px" />
+        <GraphView graph={graph} analysis={analysis} onSelect={setSelected} darkMode={darkMode} height="650px" />
       )}
       <div className="legend">
         {mode === '3d'
           ? 'Click an entity for its connections and findings. Use Loops to trace money hop by hop, Timeline to replay activity by date, and Groups to arrange the network by community or case.'
           : 'Select a node to inspect its assertions and evidence.'}{' '}
-        Documents are excluded from structural metrics. Position in the layout carries no meaning on its own.
+        Case and document nodes provide source context. Structural scores use the relationships between entities.
       </div>
     </section>
   );

@@ -16,7 +16,6 @@ import DocumentPlaces from './components/DocumentPlaces';
 import ImportRecordsTab from './components/ImportRecordsTab';
 import QualityTab from './components/QualityTab';
 import AuditTab from './components/AuditTab';
-import BenchmarksTab from './components/BenchmarksTab';
 import EvidenceDrawer from './components/EvidenceDrawer';
 import FindingsReview from './components/FindingsReview';
 import GraphExplorerTab from './components/GraphExplorerTab';
@@ -27,20 +26,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 const HeroScene = lazy(() => import('./components/three/HeroScene'));
 const StatementMoneyFlow = lazy(() => import('./components/StatementMoneyFlow'));
 const CallReportExplorer = lazy(() => import('./components/CallReportExplorer'));
-
-const colors = {
-  Person: '#5AA9FF',
-  Account: '#F2B544',
-  Transaction: '#8D87B3',
-  Case: '#EDF2FA',
-  Location: '#A98BFF',
-  Organization: '#C9C3E8',
-  Document: '#4A5B7C'
-};
-
-function Graph({ graph, onSelect, darkMode = false, height = '520px' }) {
-  return <GraphView graph={graph} onSelect={onSelect} darkMode={darkMode} height={height} />;
-}
 
 // userSlot: account controls from the auth layer (Clerk UserButton), shown in the sidebar.
 export default function App({ userSlot = null }) {
@@ -80,7 +65,7 @@ export default function App({ userSlot = null }) {
   const [selected, setSelected] = useState(null);
   const [ev, setEv] = useState(null);
   const [search, setSearch] = useState('');
-  // Rows for the Resolution / Timeline / Quality / Audit / Benchmarks tabs, tagged with the tab they were
+  // Rows for the Resolution / Timeline / Quality / Audit tabs, tagged with the tab they were
   // loaded for. Each tab only renders its own rows, so switching tabs never draws another tab's data.
   const [listState, setListState] = useState({ tab: null, rows: [] });
   const list = listState.tab === tab && Array.isArray(listState.rows) ? listState.rows : [];
@@ -257,8 +242,7 @@ export default function App({ userSlot = null }) {
       Resolution: '/candidates?case=' + encodeURIComponent(activeCase),
       Timeline: '/timeline?case=' + encodeURIComponent(activeCase),
       Quality: '/quality?case=' + encodeURIComponent(activeCase),
-      Audit: '/audit?case=' + encodeURIComponent(activeCase),
-      Benchmarks: '/benchmarks'
+      Audit: '/audit?case=' + encodeURIComponent(activeCase)
     };
     if (paths[tab]) api(paths[tab]).then(data => { if (current) setListState({ tab, rows: data }); })
       .catch(error => { if (current) setError(error.message); });
@@ -440,13 +424,19 @@ export default function App({ userSlot = null }) {
     const reason = window.prompt('Record your review rationale');
     if (!reason) return;
     try {
-      await api('/leads/' + lead.id + '/review?case=' + encodeURIComponent(activeCase), {
+      const decision = await api('/leads/' + lead.id + '/review?case=' + encodeURIComponent(activeCase), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ state, reason })
       });
+      const applyDecision = item => item.id === lead.id
+        ? { ...item, review_state: decision.state, review: decision } : item;
+      setAnalysis(current => current?.active_case === activeCase ? {
+        ...current,
+        leads: current.leads.map(applyDecision),
+        suspects: current.suspects.map(dossier => ({ ...dossier, findings: (dossier.findings || []).map(applyDecision) })),
+      } : current);
       setNotice('Review saved');
-      await load(activeCase);
     } catch (e) {
       setError(e.message);
     }
@@ -749,12 +739,14 @@ export default function App({ userSlot = null }) {
   };
 
   const isTrained = Boolean(activeStatus.is_trained);
-  const caseStatus = !activeCase ? "Create a case to begin" : isTrained ? "Analysis complete" : activeStatus.facts_count ? "Ready to analyze" : "No graph evidence yet";
+  const caseStatus = !activeCase ? "Create a case to begin" : isTrained ? "Analysis run recorded" : activeStatus.facts_count ? "Ready to analyze" : "No graph evidence yet";
   const connections = analysis?.leads?.filter(l => l.category === 'connection') || [];
   const behavior = analysis?.leads?.filter(l => l.category === 'flagged_behavior') || [];
   const suspects = analysis?.suspects || [];
 
   const leads = tab === 'Flagged behavior' ? behavior : connections;
+  const pendingCount = findings => findings.filter(finding => (finding.review_state || 'pending') === 'pending').length;
+  const analysisReady = analysis?.active_case === activeCase && Boolean(activeCase);
 
   const dossierGroups = [
     ['witness', 'Witnesses in source records', s => s.source_roles?.some(role => /\bwitness\b/i.test(role))],
@@ -782,8 +774,7 @@ export default function App({ userSlot = null }) {
             'Timeline',
             'Import records',
             'Quality',
-            'Audit',
-            'Benchmarks'
+            'Audit'
           ].map((name, i) => (
             <button
               key={name}
@@ -858,7 +849,7 @@ export default function App({ userSlot = null }) {
             >
               {darkMode ? 'Light mode' : 'Dark mode'}
             </button>
-            <span className="badge">{tab === 'Benchmarks' ? 'BENCHMARKS' : 'LOCAL WORKSPACE'}</span>
+            <span className="badge">LOCAL WORKSPACE</span>
             <button className="quiet" onClick={exportReport} disabled={!activeCase || busy}>
               Export report ↗
             </button>
@@ -975,19 +966,15 @@ export default function App({ userSlot = null }) {
 
             <section className="stats">
               {[
-                [casesList.length, 'Authorized cases'],
-                [suspects.length, 'Dossiers'],
-                [connections.length, 'Connection findings'],
-                [behavior.length, 'Behavior findings']
-              ].map(([v, l]) => (
-                <div key={l}>
-                  <span>{l}</span>
-                  <strong>{v.toString().padStart(2, '0')}</strong>
-                  <small>
-                    {l.includes('Behavior findings')
-                      ? 'Review signals, not conclusions'
-                      : `Case: ${activeCase}`}
-                  </small>
+                [casesList.length, 'Authorized cases', 'Across your workspace'],
+                [analysisReady ? suspects.length : null, 'Dossiers', activeCase ? (isTrained ? activeCase : 'Run analysis to open dossiers') : 'Select a case'],
+                [analysisReady ? connections.length : null, 'Connection findings', activeCase && `${activeCase} · ${pendingCount(connections)} pending`],
+                [analysisReady ? behavior.length : null, 'Behaviour findings', activeCase && `${activeCase} · ${pendingCount(behavior)} pending`],
+              ].map(([value, label, scope]) => (
+                <div key={label}>
+                  <span>{label}</span>
+                  <strong>{value == null ? '—' : String(value).padStart(2, '0')}</strong>
+                  <small>{scope || 'Select a case'}</small>
                 </div>
               ))}
             </section>
@@ -1003,15 +990,7 @@ export default function App({ userSlot = null }) {
                     Explore ↗
                   </button>
                 </div>
-                <Graph graph={graph} onSelect={selectItem} darkMode={darkMode} height="500px" />
-                <div className="legend">
-                  {Object.entries(colors).map(([k, v]) => (
-                    <span key={k}>
-                      <i style={{ background: v }} />
-                      {k}
-                    </span>
-                  ))}
-                </div>
+                <GraphView key={activeCase} graph={graph} analysis={analysis} onSelect={selectItem} darkMode={darkMode} height="500px" />
               </section>
 
               <section className="panel review-panel">
@@ -1062,57 +1041,31 @@ export default function App({ userSlot = null }) {
           <>
             {/* If Untrained OR User clicked 'Ingest & Retrain', render the INTAKE & TRAINING STUDIO */}
             {(!isTrained || showTrainingStudio) && (
-              <section className="intake-studio">
-                <div className="intake-hero">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
-                    <div>
-                      <h2>Evidence intake</h2>
-                      <p>
-                        Import court, transaction, incident, and call records for <strong>{activeCase}</strong>.
-                      </p>
-                    </div>
-                    {isTrained && (
-                      <button className="quiet" onClick={() => setShowTrainingStudio(false)}>
-                        View dossiers ({suspects.length}) →
-                      </button>
-                    )}
+              <div className="dossier-workflow">
+                {isTrained && <button className="quiet dossier-return" onClick={() => setShowTrainingStudio(false)}>
+                  View dossiers ({suspects.length})
+                </button>}
+                <section className="panel dossier-step" aria-label="Import records">
+                  <h2>Import records</h2>
+                  <p>Add FIRs, court documents, transactions, or call records to {activeCase || 'the selected case'}.</p>
+                  <div className="case-actions">
+                    <button className="btn-train-primary" onClick={() => setTab('Import records')} disabled={!activeCase || busy}>Open Import records</button>
+                    <button className="quiet" onClick={openSamplePicker} disabled={!activeCase || isTraining || busy}>Load sample</button>
                   </div>
-                </div>
-
-                <div className="case-actions">
-                  <button className="quiet" onClick={() => setTab('Import records')}>Open Import records</button>
-                </div>
-
-                {/* Training Trigger Box */}
-                <div className="train-box" style={{ marginTop: '16px' }}>
-                  <div className="train-box-info">
-                    <h3>Run case analysis</h3>
-                    <p>
-                      Current Case Facts: <strong>{activeStatus.facts_count} records</strong> in SQLite ledger.
-                      <br />
-                      Checks graph connections and fund-flow cycles. Fits Isolation Forest when a transaction group has enough records.
-                    </p>
-                  </div>
-                  <div className="train-box-actions">
-                    <button className="btn-sample" onClick={openSamplePicker} disabled={!activeCase || isTraining || busy}>
-                      Load sample
-                    </button>
-                    <button
-                      className="btn-train-primary"
-                      onClick={handleTrainModels}
-                      disabled={isTraining || busy || activeStatus.facts_count === 0}
-                    >
+                </section>
+                <section className="panel dossier-step" aria-label="Run case analysis">
+                  <h2>Run case analysis</h2>
+                  <p>{activeStatus.evidence_count ?? 0} evidence records · {activeStatus.facts_count} graph assertions</p>
+                  <p>{activeStatus.facts_count ? 'Compute network findings and open evidence-linked dossiers.' : 'Import graph-ready evidence to enable analysis.'}</p>
+                  <div className="case-actions">
+                    <button className="btn-train-primary" onClick={handleTrainModels}
+                      disabled={!activeCase || isTraining || busy || !activeStatus.facts_count}>
                       {isTraining ? 'Analyzing…' : 'Run analysis'}
                     </button>
+                    {isTraining && <span role="status">Analyzing case evidence…</span>}
                   </div>
-                </div>
-
-                {isTraining && (
-                  <div className="training-stepper" role="status">
-                    <div className="stepper-head"><span className="step-spin" /> Analyzing case evidence…</div>
-                  </div>
-                )}
-              </section>
+                </section>
+              </div>
             )}
 
             {isTrained && !showTrainingStudio && (
@@ -1165,7 +1118,7 @@ export default function App({ userSlot = null }) {
         {['Connections', 'Flagged behavior'].includes(tab) && (
           <FindingsReview
             leads={leads}
-            allLeads={analysis?.leads}
+            key={tab + ':' + activeCase}
             graph={graph}
             analysis={analysis}
             tabLabel={tab === 'Flagged behavior' ? 'Flagged behaviour' : 'Connections'}
@@ -1178,7 +1131,9 @@ export default function App({ userSlot = null }) {
 
         {tab === 'Graph explorer' && (
           <GraphExplorerTab
+            key={activeCase}
             graph={graph}
+            api={api}
             analysis={analysis}
             activeCase={activeCase}
             search={search}
@@ -1599,68 +1554,6 @@ export default function App({ userSlot = null }) {
                 <time>{new Date(r.created).toLocaleString()}</time>
               </article>
             ))}
-          </section>
-        )}
-
-        {tab === 'Benchmarks' && (
-          <section className="panel">
-            <div className="panel-head">
-              <h2>Benchmark results</h2>
-              <span className="badge">DATASETS REPORTED SEPARATELY</span>
-            </div>
-            {list.filter(report => report.layers).map(report => (
-              <article className="benchmark" key={report.dataset}>
-                <h2>{report.dataset}</h2>
-                <p>{report.scope}. {report.shared_nodes} nodes appear in both layers.</p>
-                {Object.entries(report.layers).map(([name, layer]) => (
-                  <div key={name}>
-                    <h3>{name.replaceAll('_', ' ')}</h3>
-                    <p>{layer.nodes} nodes, {layer.edges} ties, {layer.communities} communities.
-                      Clan agreement (adjusted Rand index) {layer.clan_adjusted_rand_index?.toFixed(3) ?? 'unavailable'} across {layer.clan_labeled_nodes} labeled nodes.</p>
-                    <table>
-                      <thead><tr><th>Metric</th><th>Boss median rank</th><th>Member median rank</th><th>Bosses ranked 10 or better</th></tr></thead>
-                      <tbody>
-                        {Object.entries(layer.ranks).map(([metric, ranks]) => (
-                          <tr key={metric}><td>{metric}</td><td>{ranks.boss_median_rank ?? '—'}</td>
-                            <td>{ranks.member_median_rank ?? '—'}</td><td>{ranks.bosses_ranked_at_most_10} / {layer.bosses}</td></tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ))}
-                <p>Ranks use explicit role labels from the release. Results describe one observed network.</p>
-              </article>
-            ))}
-            {list.filter(r => r.metrics).map(r => (
-              <article className="benchmark" key={r.dataset}>
-                <h2>{r.dataset}</h2>
-                <p>{r.scope}</p>
-                <span className="tag">{r.synthetic ? 'SYNTHETIC · ILLUSTRATIVE' : 'REAL TRANSACTION BENCHMARK'}</span>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Model</th>
-                      <th>Precision</th>
-                      <th>Recall</th>
-                      <th>Average precision</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {Object.entries(r.metrics).map(([name, m]) => (
-                      <tr key={name}>
-                        <td>{name.replaceAll('_', ' ')}</td>
-                        <td>{(m.precision * 100).toFixed(1)}%</td>
-                        <td>{(m.recall * 100).toFixed(1)}%</td>
-                        <td>{m.average_precision.toFixed(3)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <p>{r.synthetic ? r.selection : r.features}</p>
-                <small>Classification metrics only. These do not validate person identity, case links, or investigative conclusions.</small>
-              </article>
-            ))}
-            {!list.length && <p className="empty">Run the benchmark commands to populate this view.</p>}
           </section>
         )}
 

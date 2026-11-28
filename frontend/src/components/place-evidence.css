@@ -30,6 +30,11 @@
 .place-map-selection { padding: .75rem; margin-top: .55rem; background: var(--bg-subtle); border-radius: var(--radius-md); }
 .place-map-selection > svg { color: var(--accent-cyan); }
 .place-map-selection > .place-actions { margin-inline-start: auto; }
+.place-map-sources { flex: 0 0 100%; display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }
+.place-map-sources li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding-top: .45rem; border-top: 1px solid var(--border); }
+.place-map-sources li time { display: block; color: var(--text-secondary); font-size: .8rem; }
+.place-map-marker-count { position: absolute; z-index: 1; inset: -4px -7px auto auto; display: grid; place-items: center; min-width: 18px; min-height: 18px; padding: 1px 4px; color: #10213a; background: #f4f7fe; border-radius: 100px; font-size: 10px; font-weight: 700; }
+.place-map-marker-caption { position: absolute; z-index: 1; bottom: 100%; left: 50%; transform: translateX(-50%); width: max-content; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 7px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg-surface); color: var(--text-primary); box-shadow: 0 2px 8px #0004; font-size: 12px; font-weight: 650; }
 .shell .place-map .place-map-marker {
   min-width: 0;
   min-height: 0;
