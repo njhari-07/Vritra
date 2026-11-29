@@ -1,6 +1,6 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import TwinklingStars from './TwinklingStars';
 
@@ -16,20 +16,19 @@ function seeded(seed) {
   return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 }
 
-/* Illustrative investigation: three cases, each with people, accounts, phones and a place;
-   one person shared across two cases, and two money loops running between accounts. */
+/* A fictional case with groups of records, a shared person, and two account loops. */
 function buildNetwork() {
   const rand = seeded(7);
   const jitter = s => new THREE.Vector3(rand() - 0.5, rand() - 0.5, rand() - 0.5).multiplyScalar(s);
   const nodes = [];
   const links = [];
   const add = (type, p) => (nodes.push({ type, p }), nodes.length - 1);
-  const cases = [0, 1, 2].map(i => {
+  const recordGroups = [0, 1, 2].map(i => {
     const a = (i / 3) * Math.PI * 2 + 0.4;
     return add('case', new THREE.Vector3(Math.cos(a) * 2.3, (i - 1) * 0.7, Math.sin(a) * 2.3));
   });
   const accounts = [];
-  cases.forEach(ci => {
+  recordGroups.forEach(ci => {
     const hub = nodes[ci].p;
     const around = r => hub.clone().add(jitter(r)).add(new THREE.Vector3(0, 0, 0));
     const people = Array.from({ length: 5 }, () => add('person', around(2.2)));
@@ -45,9 +44,8 @@ function buildNetwork() {
     });
     links.push([phones[0], phones[1]]);
   });
-  // A person referenced in two cases (cross-case link).
-  const bridge = add('person', nodes[cases[0]].p.clone().lerp(nodes[cases[1]].p, 0.5).add(new THREE.Vector3(0, 0.6, 0)));
-  links.push([bridge, cases[0]], [bridge, cases[1]]);
+  const bridge = add('person', nodes[recordGroups[0]].p.clone().lerp(nodes[recordGroups[1]].p, 0.5).add(new THREE.Vector3(0, 0.6, 0)));
+  links.push([bridge, recordGroups[0]], [bridge, recordGroups[1]]);
   // Money loops: transfers that return to the starting account.
   const loops = [
     [accounts[0], accounts[4], accounts[7], accounts[0]],
@@ -56,12 +54,34 @@ function buildNetwork() {
   return { nodes, links, loops };
 }
 
-function Network({ dim }) {
+function Network({ dim, animate, anchor }) {
   const tilt = useRef();
   const spin = useRef();
   const dashes = useRef();
   const pulses = useRef();
   const { nodes, links, loops } = useMemo(() => buildNetwork(), []);
+  const { camera, gl, invalidate, viewport } = useThree();
+
+  useLayoutEffect(() => {
+    const target = anchor?.current;
+    if (!target) return;
+    const canvas = gl.domElement;
+    const place = () => {
+      const bounds = canvas.getBoundingClientRect();
+      const area = target.getBoundingClientRect();
+      if (!bounds.width || !bounds.height || !area.width || !area.height) return;
+      const x = (area.left + area.width / 2 - bounds.left) / bounds.width - 0.5;
+      const y = 0.5 - (area.top + area.height / 2 - bounds.top) / bounds.height;
+      tilt.current.position.set(x * viewport.width, y * viewport.height, 0).applyQuaternion(camera.quaternion);
+      tilt.current.scale.setScalar(Math.min(area.height / bounds.height * 1.15, area.width / bounds.width * viewport.width / 7));
+      invalidate();
+    };
+    const observer = new ResizeObserver(place);
+    observer.observe(canvas);
+    observer.observe(target);
+    place();
+    return () => observer.disconnect();
+  }, [anchor, camera, gl, invalidate, viewport.width, viewport.height]);
 
   const nodeMesh = useMemo(() => {
     const geo = new THREE.SphereGeometry(1, 18, 18);
@@ -104,15 +124,15 @@ function Network({ dim }) {
   const tmp = useMemo(() => ({ m: new THREE.Matrix4(), v: new THREE.Vector3(), q: new THREE.Quaternion(), up: new THREE.Vector3(0, 1, 0), d: new THREE.Vector3(), s: new THREE.Vector3() }), []);
 
   useFrame((state, dt) => {
-    const { x, y } = state.pointer;
+    const { x, y } = animate ? state.pointer : { x: 0, y: 0 };
     // Tilt toward the cursor; spin slowly on its own.
     if (tilt.current) {
       tilt.current.rotation.x = THREE.MathUtils.lerp(tilt.current.rotation.x, -y * 0.35, 0.05);
       tilt.current.rotation.z = THREE.MathUtils.lerp(tilt.current.rotation.z, x * 0.12, 0.05);
       tilt.current.rotation.y = THREE.MathUtils.lerp(tilt.current.rotation.y, x * 0.45, 0.05);
     }
-    if (spin.current) spin.current.rotation.y += dt * 0.07;
-    const t = state.clock.elapsedTime;
+    if (spin.current && animate) spin.current.rotation.y += dt * 0.07;
+    const t = animate ? state.clock.elapsedTime : 0;
     let k = 0;
     loopPaths.forEach(path => {
       for (let j = 0; j < DASHES_PER_LOOP; j++) {
@@ -127,7 +147,7 @@ function Network({ dim }) {
     });
     dashes.current.instanceMatrix.needsUpdate = true;
     pulseLinks.forEach((p, i) => {
-      p.t += dt * p.speed;
+      if (animate) p.t += dt * p.speed;
       if (p.t > 1) { p.t = 0; p.link = (p.link + 7 + i) % links.length; }
       const [a, b] = links[p.link];
       tmp.v.lerpVectors(nodes[a].p, nodes[b].p, p.t);
@@ -160,14 +180,14 @@ function Network({ dim }) {
   );
 }
 
-export default function HeroScene({ dim = false }) {
+export default function HeroScene({ dim = false, anchor }) {
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   return (
     <Canvas camera={{ position: [0, 0.4, 8.2], fov: 50 }} dpr={[1, 1.75]} frameloop={reduced ? 'demand' : 'always'} gl={{ antialias: true }}>
       <color attach="background" args={[C.night]} />
       <fog attach="fog" args={[C.night, 7, 15]} />
       <TwinklingStars animate={!reduced} />
-      <Network dim={dim} />
+      <Network dim={dim} animate={!reduced} anchor={anchor} />
       <EffectComposer>
         <Bloom intensity={dim ? 0.55 : 1.0} luminanceThreshold={0.28} luminanceSmoothing={0.3} mipmapBlur />
       </EffectComposer>

@@ -1,8 +1,10 @@
 /* Canvas renderer for the landing "story" graph (port of the GraphStory design prototype).
    Five phases driven by ctl.pt (0–5):
      0–1 documents appear · 1–2 entities lift out · 2–3 duplicates merge
-     3–4 links draw in, one person bridges two cases · 4–5 a money loop lights up with its source rows.
+     3–4 links draw in, one person connects two record groups · 4–5 a money loop lights up with its source rows.
    All names, accounts and amounts are synthetic. No React in here. */
+
+import { ILLUSTRATION, RECORDS } from './illustration';
 
 const COL = ['#5AA9FF', '#F2B544', '#3DD6B5', '#A98BFF'];
 const TYPE = ['PERSON', 'ACCOUNT', 'PHONE', 'PLACE'];
@@ -12,41 +14,41 @@ function buildStory() {
   let s = 7;
   const rand = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
   const docs = [
-    { name: 'transactions.csv', tag: 'CSV', col: '#F2B544', p: [-3.6, 1.7, 0.4] },
-    { name: 'narrative_017.txt', tag: 'TXT', col: '#5AA9FF', p: [-1.3, 2.5, -0.8] },
-    { name: 'call_log.csv', tag: 'CDR', col: '#3DD6B5', p: [1.3, 2.3, 0.2] },
-    { name: 'history.json', tag: 'JSON', col: '#EDF2FA', p: [3.6, 1.2, -0.4] },
-    { name: 'statement_0412.pdf', tag: 'PDF', col: CORAL, p: [0.2, -2.4, 0.6] }
+    { record: RECORDS.transfers, col: '#F2B544', p: [-3.6, 1.7, 0.4] },
+    { record: RECORDS.notes, col: '#5AA9FF', p: [-1.3, 2.5, -0.8] },
+    { record: RECORDS.calls, col: '#3DD6B5', p: [1.3, 2.3, 0.2] },
+    { record: RECORDS.history, col: '#EDF2FA', p: [3.6, 1.2, -0.4] },
+    { record: RECORDS.statement, col: CORAL, p: [0.2, -2.4, 0.6] }
   ];
   docs.forEach(d => { d.lines = [0.9, 0.7, 0.82, 0.55].map(w => w * (0.8 + rand() * 0.2)); });
-  const CASES = [{ c: [-1.75, 0.05, 0], label: 'CASE 2025/114' }, { c: [1.75, -0.1, 0.2], label: 'CASE 2026/031' }];
+  const groups = [{ c: [-1.75, 0.05, 0], label: 'FIELD RECORDS' }, { c: [1.75, -0.1, 0.2], label: 'FINANCIAL RECORDS' }];
   const PEOPLE = ['S. Kapoor', 'A. Iyer', 'N. Shah', 'P. Rao', 'K. Das', 'M. Khan', 'T. Bose', 'L. Pillai', 'D. Nair', 'R. Gupta', 'V. Sen', 'J. Thomas'];
   const CITIES = ['Pune', 'Nashik', 'Mumbai', 'Thane', 'Nagpur', 'Surat'];
   const docFor = [[1, 0], [0, 4], [2, 2], [3, 1]];
   const nodes = [];
   let pi = 0, ci = 0;
-  const srcOf = d => docs[d].name + (docs[d].tag === 'TXT' ? ' · line ' : ' · row ') + (2 + Math.floor(rand() * 240));
+  const srcOf = d => docs[d].record.label + ' · ' + docs[d].record.unit + ' ' + (2 + Math.floor(rand() * 240));
   const sphere = r => { let x, y, z; do { x = rand() * 2 - 1; y = rand() * 2 - 1; z = rand() * 2 - 1; } while (x * x + y * y + z * z > 1); return [x * r, y * r * 0.85, z * r]; };
   const add = o => { o.s = rand(); nodes.push(o); return nodes.length - 1; };
   const pattern = [0, 1, 2, 0, 1, 3, 1, 0, 2, 1, 0, 3, 1, 2, 0, 1, 0, 2, 1, 3];
   for (let c = 0; c < 2; c++) {
     pattern.forEach(t => {
-      const off = sphere(1.3), C = CASES[c].c;
+      const off = sphere(1.3), C = groups[c].c;
       const d = docFor[t][Math.floor(rand() * 2)];
       const label = t === 0 ? PEOPLE[pi++ % PEOPLE.length] : t === 1 ? 'XX-' + (1000 + Math.floor(rand() * 9000)) : t === 2 ? '+91 98•• ••' + (10 + Math.floor(rand() * 89)) : CITIES[ci++ % CITIES.length];
-      add({ t, c, label, cases: CASES[c].label, doc: d, src: srcOf(d), fin: [C[0] + off[0], C[1] + off[1], C[2] + off[2]] });
+      add({ t, c, label, recordGroup: groups[c].label, doc: d, src: srcOf(d), fin: [C[0] + off[0], C[1] + off[1], C[2] + off[2]] });
     });
   }
-  const bridge = add({ t: 0, c: 2, label: 'Ravi Menon', cases: 'Both cases', doc: 1, src: 'narrative_017.txt · line 4', fin: [0, 0.2, 0.3], bridge: true });
+  const bridge = add({ t: 0, c: 2, label: ILLUSTRATION.person.name, recordGroup: 'Both record groups', doc: 1, src: ILLUSTRATION.person.locator, fin: [0, 0.2, 0.3], bridge: true });
   const loop = [
-    add({ t: 1, c: 1, label: 'XX-7781', cases: CASES[1].label, doc: 4, src: 'statement_0412.pdf · p2 · row 12', fin: [0.95, 1.1, 0.5], loop: true }),
-    add({ t: 1, c: 1, label: 'XX-2093', cases: CASES[1].label, doc: 4, src: 'statement_0412.pdf · p2 · row 14', fin: [2.6, 0.75, -0.2], loop: true }),
-    add({ t: 1, c: 1, label: 'XX-5520', cases: CASES[1].label, doc: 4, src: 'statement_0412.pdf · p2 · row 19', fin: [1.7, -0.8, 0.7], loop: true })
+    add({ t: 1, c: 1, label: ILLUSTRATION.account.name, recordGroup: groups[1].label, doc: 0, src: ILLUSTRATION.account.locator, fin: [0.95, 1.1, 0.5], loop: true }),
+    add({ t: 1, c: 1, label: 'XX-2093', recordGroup: groups[1].label, doc: 0, src: RECORDS.transfers.label + ' · page 2 · row 14', fin: [2.6, 0.75, -0.2], loop: true }),
+    add({ t: 1, c: 1, label: 'XX-5520', recordGroup: groups[1].label, doc: 0, src: RECORDS.transfers.label + ' · page 2 · row 19', fin: [1.7, -0.8, 0.7], loop: true })
   ];
   // Duplicates that merge in phase 3.
-  [[bridge, 'R. Menon', 0], [2, null, 4], [24, null, 0], [10, null, 1]].forEach(([tw, lab, d]) => {
+  [[bridge, ILLUSTRATION.person.alias, 0], [2, null, 4], [24, null, 0], [10, null, 1]].forEach(([tw, lab, d]) => {
     const T = nodes[tw];
-    add({ t: T.t, c: T.c, label: lab || T.label, cases: T.cases, doc: d, src: srcOf(d), fin: T.fin, dupOf: tw });
+    add({ t: T.t, c: T.c, label: lab || T.label, recordGroup: T.recordGroup, doc: d, src: lab ? ILLUSTRATION.person.aliasLocator : srcOf(d), fin: T.fin, dupOf: tw });
   });
   nodes.forEach(n => {
     const D = docs[n.doc].p;
@@ -75,7 +77,7 @@ function buildStory() {
   const stars = Array.from({ length: 160 }, () => ({
     x: rand(), y: rand(), size: rand() * 1.1 + 0.3, phase: rand() * 12, period: 3 + rand() * 8,
   }));
-  return { docs, CASES, nodes, bridge, loop, edges, nb, stars };
+  return { docs, groups, nodes, bridge, loop, edges, nb, stars };
 }
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -96,7 +98,7 @@ function sprite(col) {
  */
 export function startStory(cv, ctl, onStep, reduced) {
   const ctx = cv.getContext('2d');
-  const { docs, CASES, nodes, bridge, loop, edges, nb, stars } = buildStory();
+  const { docs, groups, nodes, bridge, loop, edges, nb, stars } = buildStory();
   const SP = COL.map(sprite), SPC = sprite(CORAL);
 
   let W = 0, H = 0, dpr = 1;
@@ -129,8 +131,8 @@ export function startStory(cv, ctl, onStep, reduced) {
       if (ctl.pt < 5) ctl.pt = Math.min(5, ctl.pt + dt / 3.6);
       else { ctl.hold += dt; if (ctl.hold > 6) { ctl.hold = 0; ctl.pt = 0; p = 0; } }
     }
-    p += (ctl.pt - p) * Math.min(1, dt * 3.2);
-    const P = reduced ? 5 : clamp(p, 0, 5);
+    p = reduced ? ctl.pt : p + (ctl.pt - p) * Math.min(1, dt * 3.2);
+    const P = clamp(p, 0, 5);
     const si = Math.min(4, Math.floor(P));
     if (si !== lastStep) { lastStep = si; onStep(si); }
 
@@ -188,10 +190,11 @@ export function startStory(cv, ctl, onStep, reduced) {
       rr(x, y, w, h, 10); ctx.fillStyle = 'rgba(19,30,53,0.92)'; ctx.fill(); ctx.strokeStyle = '#2F4266'; ctx.lineWidth = 1; ctx.stroke();
       const u = w / 160;
       ctx.font = `500 ${Math.max(8, 10 * u)}px "JetBrains Mono", monospace`;
-      const tw = ctx.measureText(d.tag).width + 12 * u;
+      const tw = ctx.measureText(d.record.tag).width + 12 * u;
       rr(x + 10 * u, y + 10 * u, tw, 18 * u, 4 * u); ctx.fillStyle = d.col + '2a'; ctx.fill();
-      ctx.fillStyle = d.col; ctx.textBaseline = 'middle'; ctx.fillText(d.tag, x + 16 * u, y + 19.5 * u);
-      ctx.fillStyle = '#C3CEDF'; ctx.font = `500 ${Math.max(8, 11 * u)}px Inter, sans-serif`; ctx.fillText(d.name, x + 18 * u + tw, y + 19.5 * u);
+      ctx.fillStyle = d.col; ctx.textBaseline = 'middle'; ctx.fillText(d.record.tag, x + 16 * u, y + 19.5 * u);
+      ctx.fillStyle = '#C3CEDF'; ctx.font = `500 ${Math.max(8, 11 * u)}px Inter, sans-serif`;
+      ctx.fillText(d.record.label, x + 18 * u + tw, y + 19.5 * u, w - 28 * u - tw);
       d.lines.forEach((lw, li) => { ctx.fillStyle = '#233350'; rr(x + 10 * u, y + (40 + li * 13) * u, (w - 20 * u) * lw, 6 * u, 3 * u); ctx.fill(); });
     });
     ctx.globalAlpha = 1;
@@ -283,12 +286,12 @@ export function startStory(cv, ctl, onStep, reduced) {
     // Labels
     const la = ease((P - 3.3) * 2) * (1 - 0.4 * tr);
     if (la > 0.01 && hov < 0) {
-      CASES.forEach(C => { const q = proj([C.c[0], C.c[1] + 1.75, C.c[2]]); ctx.globalAlpha = la; pill(q[0], q[1], C.label, '#9DABC2', 'rgba(13,21,39,0.85)'); });
+      groups.forEach(C => { const q = proj([C.c[0], C.c[1] + 1.75, C.c[2]]); ctx.globalAlpha = la; pill(q[0], q[1], C.label, '#9DABC2', 'rgba(13,21,39,0.85)'); });
     }
     const ba = ease((P - 3.6) * 2);
-    if (ba > 0.01 && hov < 0) { const q = pos[bridge].q; ctx.globalAlpha = ba; pill(q[0], q[1] + 34, 'APPEARS IN BOTH CASES', '#5AA9FF', 'rgba(13,21,39,0.9)'); }
+    if (ba > 0.01 && hov < 0) { const q = pos[bridge].q; ctx.globalAlpha = ba; pill(q[0], q[1] + 34, 'APPEARS IN BOTH RECORD GROUPS', '#5AA9FF', 'rgba(13,21,39,0.9)'); }
     const merged = ease((P - 2.2) * 2) * (1 - ease((P - 3.2) * 2));
-    if (merged > 0.01) { const q = pos[bridge].q; ctx.globalAlpha = merged; pill(q[0], q[1] - 30, 'R. MENON = RAVI MENON · SAME ACCOUNT', '#3DD6B5', 'rgba(13,21,39,0.9)'); }
+    if (merged > 0.01) { const q = pos[bridge].q; ctx.globalAlpha = merged; pill(q[0], q[1] - 30, 'R. MENON · REVIEWED MATCH', '#3DD6B5', 'rgba(13,21,39,0.9)'); }
     if (tr > 0.3 && hov < 0) { const q = pos[loop[1]].q; ctx.globalAlpha = ease((tr - 0.3) * 2); pill(q[0], q[1] - 32, 'POSSIBLE ROUTE · 3 HOPS · 9 DAYS', CORAL, 'rgba(13,21,39,0.92)'); }
 
     // Source card for the loop
@@ -303,7 +306,7 @@ export function startStory(cv, ctl, onStep, reduced) {
       rr(x, y, w, h, 12); ctx.fillStyle = 'rgba(19,30,53,0.96)'; ctx.fill(); ctx.strokeStyle = '#2F4266'; ctx.stroke();
       ctx.font = '500 11px "JetBrains Mono", monospace'; ctx.textBaseline = 'middle';
       ctx.fillStyle = '#F2B544'; ctx.fillText('SOURCE', x + 14, y + 18);
-      ctx.fillStyle = '#C3CEDF'; ctx.fillText('statement_0412.pdf · page 2', x + 70, y + 18);
+      ctx.fillStyle = '#C3CEDF'; ctx.fillText(RECORDS.transfers.label + ' · page 2', x + 70, y + 18);
       const rows = [['03-12', '7781 → 2093', '₹4,80,000'], ['03-16', '2093 → 5520', '₹4,62,000'], ['03-21', '5520 → 7781', '₹4,40,000']];
       rows.forEach((r, k) => {
         const ry2 = y + 42 + k * 26;
@@ -319,14 +322,14 @@ export function startStory(cv, ctl, onStep, reduced) {
     // Hover tooltip: the dot's source line
     if (hov >= 0) {
       const n = nodes[hov], q = pos[hov].q;
-      const lines = [n.cases, 'Source: ' + n.src];
+      const lines = [n.recordGroup, 'Source: ' + n.src];
       ctx.font = '500 12px "JetBrains Mono", monospace';
       const w = Math.max(200, ...lines.map(t => ctx.measureText(t).width)) + 28, h = 92;
       let x = q[0] + 18, y = q[1] - h - 10; if (x + w > W - 16) x = q[0] - w - 18; if (x < 8) x = 8; if (y < 16) y = q[1] + 16;
       ctx.globalAlpha = 1; rr(x, y, w, h, 12); ctx.fillStyle = 'rgba(19,30,53,0.97)'; ctx.fill(); ctx.strokeStyle = COL[n.t]; ctx.lineWidth = 1; ctx.stroke();
       ctx.textBaseline = 'middle';
       ctx.fillStyle = COL[n.t]; ctx.beginPath(); ctx.arc(x + 18, y + 20, 4, 0, 6.283); ctx.fill();
-      ctx.font = '500 11px "JetBrains Mono", monospace'; ctx.fillText(n.bridge ? 'PERSON · LINKS 2 CASES' : n.loop ? 'ACCOUNT · IN MONEY LOOP' : TYPE[n.t], x + 30, y + 20);
+      ctx.font = '500 11px "JetBrains Mono", monospace'; ctx.fillText(n.bridge ? 'PERSON · SHARED ACROSS RECORDS' : n.loop ? 'ACCOUNT · IN MONEY LOOP' : TYPE[n.t], x + 30, y + 20);
       ctx.fillStyle = '#EDF2FA'; ctx.font = '600 16px "Space Grotesk", sans-serif'; ctx.fillText(n.label, x + 14, y + 44);
       ctx.fillStyle = '#9DABC2'; ctx.font = '12px "JetBrains Mono", monospace'; ctx.fillText(lines[0] + ' · ' + nb[hov].size + ' links', x + 14, y + 64);
       ctx.fillStyle = '#FFD483'; ctx.fillText(lines[1], x + 14, y + 80);

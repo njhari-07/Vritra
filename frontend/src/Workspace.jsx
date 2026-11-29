@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState, useRef, lazy, Suspense } from 'react';
 import { Link, useMatch, useNavigate } from 'react-router-dom';
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import GraphView from './components/GraphView';
 import RecordIntakeModes from './components/RecordIntakeModes';
 import RecordFilePicker from './components/RecordFilePicker';
@@ -56,6 +57,7 @@ export default function App({ userSlot = null }) {
   const [graph, setGraph] = useState(null);
   const [analysis, setAnalysis] = useState(null);
   const [tab, setTab] = useState('Overview');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [showSamplePicker, setShowSamplePicker] = useState(false);
@@ -668,9 +670,6 @@ export default function App({ userSlot = null }) {
           </button>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-          <span className="badge" style={{ background: 'rgba(56,189,248,0.12)', color: 'var(--accent-cyan)', borderColor: 'rgba(56,189,248,0.3)' }}>
-            NCRB PS 26189 · PMLA 2002
-          </span>
           <span className="badge" style={{ background: 'rgba(16,185,129,0.12)', color: 'var(--accent-emerald)', borderColor: 'rgba(16,185,129,0.3)' }}>
             ● LEDGER ONLINE
           </span>
@@ -711,7 +710,7 @@ export default function App({ userSlot = null }) {
         <small>
           Token file: data/private/runtime/access.json
           <br />
-          Synthetic demonstration · Decision support, never a verdict
+          Decision support, never a verdict
         </small>
       </main>
       </div>
@@ -756,9 +755,11 @@ export default function App({ userSlot = null }) {
     [s.name, s.role, s.authoritative_id].join(' ').toLowerCase().includes(search.toLowerCase())
   );
 
+  const sidebarAction = sidebarOpen ? 'Hide sidebar' : 'Show sidebar';
+
   return (
-    <div className={`shell ${darkMode ? 'dark-theme' : ''}`}>
-      <aside className="sidebar">
+    <div className={`shell ${darkMode ? 'dark-theme' : ''} ${sidebarOpen ? '' : 'sidebar-collapsed'}`}>
+      <aside id="workspace-sidebar" className="sidebar" hidden={!sidebarOpen}>
         <div className="wordmark">
           <DynamicBrand size={28} />
         </div>
@@ -837,9 +838,22 @@ export default function App({ userSlot = null }) {
 
       <main className="workspace">
         <header>
-          <span>
-            Workspace <b>/ {tab}</b>
-          </span>
+          <div className="workspace-header-start">
+            <button
+              type="button"
+              className="quiet sidebar-toggle"
+              aria-controls="workspace-sidebar"
+              aria-expanded={sidebarOpen}
+              aria-label={sidebarAction}
+              title={sidebarAction}
+              onClick={() => setSidebarOpen(open => !open)}
+            >
+              {sidebarOpen ? <PanelLeftClose size={18} aria-hidden="true" /> : <PanelLeftOpen size={18} aria-hidden="true" />}
+            </button>
+            <span>
+              Workspace <b>/ {tab}</b>
+            </span>
+          </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <button
               type="button"
