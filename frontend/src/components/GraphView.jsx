@@ -27,6 +27,12 @@ const EDGE_STYLES = {
   FILED_UNDER: { color: '#3A4D72', width: 0.8, dashes: [2, 3], arrow: false }
 };
 
+const FULL_VIEW_TYPES = new Set(['Case', 'Document', 'Transaction']);
+
+function defaultNodeTypes(mode) {
+  return Object.fromEntries(Object.keys(NODE_THEMES).map(type => [type, mode === 'full' || !FULL_VIEW_TYPES.has(type)]));
+}
+
 export default function GraphView({ graph, analysis, onSelect, darkMode = false, height = '560px' }) {
   const containerRef = useRef(null);
   const networkRef = useRef(null);
@@ -56,44 +62,13 @@ export default function GraphView({ graph, analysis, onSelect, darkMode = false,
     return counts;
   }, [graph]);
 
-  // Active type filter selections
-  const [enabledTypes, setEnabledTypes] = useState({
-    Person: true,
-    Account: true,
-    Case: false,
-    Phone: true,
-    Location: true,
-    Organization: true,
-    Document: false,
-    Transaction: false
-  });
+  const [enabledTypes, setEnabledTypes] = useState(() => defaultNodeTypes('clean'));
 
-  // When switching viewMode, toggle default type filters
-  useEffect(() => {
-    if (viewMode === 'clean') {
-      setEnabledTypes({
-        Person: true,
-        Account: true,
-        Case: false,
-        Phone: true,
-        Location: true,
-        Organization: true,
-        Document: false,
-        Transaction: false
-      });
-    } else {
-      setEnabledTypes({
-        Person: true,
-        Account: true,
-        Case: true,
-        Phone: true,
-        Location: true,
-        Organization: true,
-        Document: true,
-        Transaction: true
-      });
-    }
-  }, [viewMode]);
+  const switchView = mode => {
+    if (mode === viewMode) return;
+    setViewMode(mode);
+    setEnabledTypes(defaultNodeTypes(mode));
+  };
 
   const toggleType = type => {
     setEnabledTypes(prev => ({ ...prev, [type]: !prev[type] }));
@@ -101,26 +76,23 @@ export default function GraphView({ graph, analysis, onSelect, darkMode = false,
 
   // Calculate degrees to support degree filtering
   const degreeMap = useMemo(() => {
-    if (!graph || !graph.edges) return {};
+    if (!graph?.nodes || !graph.edges) return {};
     const visible = new Set(graph.nodes.filter(n => enabledTypes[n.type]).map(n => n.id));
     const neighbors = new Map([...visible].map(id => [id, new Set()]));
     graph.edges.forEach(e => {
       if (e.source === e.target || !visible.has(e.source) || !visible.has(e.target)) return;
-      if (viewMode === 'clean' && ['SENT_FROM', 'SENT_TO'].includes(e.type)) return;
       neighbors.get(e.source).add(e.target);
       neighbors.get(e.target).add(e.source);
     });
     return Object.fromEntries([...neighbors].map(([id, linked]) => [id, linked.size]));
-  }, [graph, enabledTypes, viewMode]);
+  }, [graph, enabledTypes]);
 
-  // Filtered nodes and edges based on mode, types, and degree
+  // The view presets set the starting filters. Chips control which types are shown.
   const filteredData = useMemo(() => {
     if (!graph || !graph.nodes || !graph.edges) return { nodes: [], edges: [] };
 
-    // In clean mode, exclude Transaction and Document nodes by default
     const candidateNodes = graph.nodes.filter(n => {
       if (!enabledTypes[n.type]) return false;
-      if (viewMode === 'clean' && (n.type === 'Transaction' || n.type === 'Document')) return false;
       const deg = degreeMap[n.id] || 0;
       if (minDegree > 0 && deg < minDegree && n.type !== 'Person' && n.type !== 'Case') return false;
       return true;
@@ -128,15 +100,7 @@ export default function GraphView({ graph, analysis, onSelect, darkMode = false,
 
     const candidateNodeIds = new Set(candidateNodes.map(n => n.id));
 
-    // Edges
-    const candidateEdges = graph.edges.filter(e => {
-      if (!candidateNodeIds.has(e.source) || !candidateNodeIds.has(e.target)) return false;
-      if (viewMode === 'clean') {
-        // In clean mode, skip SENT_FROM and SENT_TO because transactions connect via direct TRANSACTED_WITH
-        if (e.type === 'SENT_FROM' || e.type === 'SENT_TO') return false;
-      }
-      return true;
-    });
+    const candidateEdges = graph.edges.filter(e => candidateNodeIds.has(e.source) && candidateNodeIds.has(e.target));
 
     // Formatting Vis nodes
     const visNodes = candidateNodes.map(n => {
@@ -208,7 +172,7 @@ export default function GraphView({ graph, analysis, onSelect, darkMode = false,
     });
 
     return { nodes: visNodes, edges: visEdges };
-  }, [graph, enabledTypes, viewMode, minDegree, darkMode, degreeMap, colorMode, states]);
+  }, [graph, enabledTypes, minDegree, darkMode, degreeMap, colorMode, states]);
 
   // Initialize and update Vis Network
   useEffect(() => {
@@ -332,12 +296,14 @@ export default function GraphView({ graph, analysis, onSelect, darkMode = false,
     const edgeIds = new Set(filteredData.edges.map(e => e.id));
     const removedNodes = nodes.getIds().filter(id => !nodeIds.has(id));
     const removedEdges = edges.getIds().filter(id => !edgeIds.has(id));
-    fitAfterSettling.current ||= physicsActive && layoutMode !== 'hierarchical' &&
-      (nodes.length !== nodeIds.size || removedNodes.length > 0);
+    const changedNodes = nodes.length !== nodeIds.size || removedNodes.length > 0;
+    const settling = physicsActive && layoutMode !== 'hierarchical';
+    fitAfterSettling.current = settling && (fitAfterSettling.current || changedNodes);
     edges.remove(removedEdges);
     nodes.remove(removedNodes);
     nodes.update(filteredData.nodes);
     edges.update(filteredData.edges);
+    if (changedNodes && !settling && nodeIds.size) networkRef.current.fit({ animation: false });
   }, [filteredData, layoutMode, reducedMotion, physicsActive]);
 
   useEffect(() => {
@@ -378,20 +344,22 @@ export default function GraphView({ graph, analysis, onSelect, darkMode = false,
     <div className="graph-view-wrapper">
       {/* Top Toolbar */}
       <div className="graph-view-toolbar">
-        <div className="toolbar-left">
+        <div className="graph-toolbar-row">
           {/* View Mode Switcher */}
           <div className="segmented-control" role="group" aria-label="Graph View Mode">
             <button
               className={`segmented-btn ${viewMode === 'clean' ? 'active' : ''}`}
-              onClick={() => setViewMode('clean')}
-              title="Untangled view showing direct person-to-person and account flows"
+              aria-pressed={viewMode === 'clean'}
+              onClick={() => switchView('clean')}
+              title="Start with key entities and direct flows"
             >
-              Key Entities & Flows ({filteredData.nodes.length})
+              Key Entities & Flows
             </button>
             <button
               className={`segmented-btn ${viewMode === 'full' ? 'active' : ''}`}
-              onClick={() => setViewMode('full')}
-              title="Complete forensic topology including all raw transaction and document nodes"
+              aria-pressed={viewMode === 'full'}
+              onClick={() => switchView('full')}
+              title="Start with all entity, transaction and source nodes"
             >
               Full Forensic Topology
             </button>
@@ -400,6 +368,7 @@ export default function GraphView({ graph, analysis, onSelect, darkMode = false,
           {/* Layout Selector */}
           <select
             className="graph-select"
+            aria-label="Graph layout"
             value={layoutMode}
             onChange={e => setLayoutMode(e.target.value)}
             title="Graph Physics & Layout Algorithm"
@@ -414,12 +383,13 @@ export default function GraphView({ graph, analysis, onSelect, darkMode = false,
           </select>
         </div>
 
-        <div className="toolbar-right">
+        <div className="graph-toolbar-row">
           {/* Quick Node Search */}
           <form onSubmit={handleSearch} className="graph-search-form">
             <input
               type="text"
-              placeholder="Find entity (e.g., Mehta, 8000EBD30)…"
+              aria-label="Find entity"
+              placeholder="Find entity…"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="graph-search-input"
@@ -443,6 +413,9 @@ export default function GraphView({ graph, analysis, onSelect, darkMode = false,
           <button onClick={handleFitView} className="graph-icon-btn" title="Zoom to fit all nodes">
             Fit view
           </button>
+          <span className="graph-node-count" role="status">
+            Showing {filteredData.nodes.length} of {graph?.nodes?.length ?? 0} nodes
+          </span>
         </div>
       </div>
 
@@ -458,11 +431,8 @@ export default function GraphView({ graph, analysis, onSelect, darkMode = false,
               key={type}
               onClick={() => toggleType(type)}
               aria-pressed={isEnabled}
-              className={`type-pill ${isEnabled ? 'active' : 'disabled'}`}
-              style={{
-                borderColor: isEnabled ? theme.border : 'transparent',
-                backgroundColor: isEnabled ? ('var(--bg-subtle)') : 'transparent'
-              }}
+              className="type-pill"
+              style={{ '--type-border': theme.border }}
             >
               <span className="type-dot" style={{ backgroundColor: theme.bg }} />
               <span className="type-name">{type}</span>
@@ -478,6 +448,7 @@ export default function GraphView({ graph, analysis, onSelect, darkMode = false,
           </label>
           <input
             type="range"
+            aria-label="Minimum connections"
             min="0"
             max="4"
             step="1"

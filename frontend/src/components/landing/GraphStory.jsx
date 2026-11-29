@@ -7,11 +7,11 @@ import { startStory } from './storyCanvas';
    When the visitor stops scrolling, it plays on its own. Reduced motion shows the final state. */
 
 const STEPS = [
-  ['Import', 'Bring every record in', 'Statements, call logs, case narratives and history files arrive as separate documents.'],
-  ['Extract', 'Find who is involved', 'People, accounts, phones and places lift out of each record. Every dot remembers the line it came from.'],
-  ['Resolve', 'Recognise the same person', '“R. Menon” and “Ravi Menon” share an account number, so their two dots merge into one.'],
-  ['Connect', 'See across cases', 'Links draw in, and one person turns up in both cases, joining two investigations.'],
-  ['Trace', 'Follow the money to its source', 'Three accounts pass money in a loop. It lights up as a possible route, with the exact statement row behind it.']
+  ['Import', 'Start with the records you have', 'Bank statements, call detail reports, case notes, and transfer reports arrive as separate records.'],
+  ['Extract', 'Find who and what is mentioned', 'People, accounts, phones, and places appear with references back to their sources.'],
+  ['Resolve', 'Review a possible match', 'An investigator compares the records for “R. Menon” and “Ravi Menon” and confirms that the mentions refer to one person.'],
+  ['Connect', 'Connect evidence within the case', 'The same person appears in two sets of records. The graph shows how the evidence fits together.'],
+  ['Trace', 'Follow the money to its source', 'Three accounts form a possible loop. The transfer report shows the rows behind the route.']
 ];
 const KEY = [['People', '#5AA9FF'], ['Accounts', '#F2B544'], ['Phones', '#3DD6B5'], ['Places', '#A98BFF']];
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -90,14 +90,14 @@ export default function GraphStory() {
       <div ref={stageRef}
         className="tw:sticky tw:top-0 tw:h-screen tw:min-h-[560px] tw:overflow-hidden tw:bg-[radial-gradient(900px_700px_at_62%_45%,rgb(90_169_255/10%),transparent_70%)]">
         <canvas ref={canvasRef} role="img"
-          aria-label="Animated story: documents release people, accounts, phones and places; duplicates merge; links connect two cases; a money loop lights up with its source statement row. Hover a dot to see its source."
+          aria-label="An illustrated case shows entities extracted from records, an identity match reviewed, and a three-transfer loop with its source rows."
           className="tw:absolute tw:inset-0 tw:block tw:size-full" />
         <div aria-hidden="true"
           className="tw:pointer-events-none tw:absolute tw:inset-0 tw:bg-[linear-gradient(90deg,#0A1020_0%,rgb(10_16_32/75%)_26%,transparent_46%)] tw:max-[900px]:bg-[linear-gradient(180deg,#0A1020_0%,rgb(10_16_32/85%)_30%,transparent_48%)]" />
 
         <div ref={captionRef} className="tw:pointer-events-none tw:absolute tw:top-[calc(50%-28px)] tw:left-[max(16px,4.5vw)] tw:grid tw:w-[min(440px,38vw)] tw:-translate-y-1/2 tw:gap-[18px] tw:max-[900px]:top-[76px] tw:max-[900px]:w-[calc(100%-32px)] tw:max-[900px]:translate-y-0 tw:max-[900px]:gap-2.5">
           <p className="tw:m-0 tw:font-mono tw:text-[13px] tw:tracking-[0.08em] tw:text-gold tw:max-sm:text-[11px]">
-            THE STORY · STEP {String(step + 1).padStart(2, '0')} OF 05
+            ILLUSTRATIVE CASE · {STEPS[step][0]}
           </p>
           <div key={step} className="tw:grid tw:animate-lp-rise tw:gap-4 tw:max-[900px]:gap-2" aria-live="polite">
             <h2 className="tw:m-0 tw:font-display tw:text-[clamp(28px,3.4vw,46px)] tw:leading-[1.06] tw:font-bold tw:tracking-[-0.03em] tw:text-balance">{title}</h2>

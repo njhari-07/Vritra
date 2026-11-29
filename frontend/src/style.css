@@ -1492,36 +1492,38 @@ tr:hover td {
 }
 
 .graph-view-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 18px;
-  background: var(--bg-surface-elevated);
-  border-bottom: 1px solid var(--border-subtle);
-  gap: 12px;
-  flex-wrap: wrap;
+  --graph-control-border: color-mix(in srgb, var(--border-strong), var(--text-muted) 30%);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-strong);
 }
 
-.toolbar-left, .toolbar-right {
+.graph-toolbar-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  padding: 10px clamp(10px, 2vw, 18px);
   gap: 10px;
+}
+
+.graph-toolbar-row + .graph-toolbar-row {
+  border-top: 1px solid var(--border-strong);
 }
 
 .segmented-control {
   display: inline-flex;
-  background: var(--bg-subtle);
+  background: var(--bg-app);
   padding: 3px;
   border-radius: var(--radius-md);
   gap: 2px;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--graph-control-border);
+  max-width: 100%;
 }
 
 .segmented-btn {
   background: transparent;
-  color: var(--text-muted);
-  border: none;
-  padding: 6px 14px;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  padding: 6px 10px;
   font-size: 11.5px;
   font-weight: 600;
   border-radius: var(--radius-sm);
@@ -1534,35 +1536,39 @@ tr:hover td {
 }
 
 .segmented-btn.active {
-  background: var(--bg-surface);
+  background: color-mix(in srgb, var(--accent-cyan) 15%, var(--bg-surface));
+  border-color: var(--accent-cyan);
   color: var(--accent-cyan);
-  box-shadow: var(--shadow-sm);
   font-weight: 700;
+}
+
+.graph-select,
+.graph-search-input,
+.graph-icon-btn {
+  background: var(--bg-app);
+  border: 1px solid var(--graph-control-border);
+  border-radius: var(--radius-md);
 }
 
 .graph-select {
   padding: 6px 12px;
   font-size: 11.5px;
   font-weight: 600;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
   color: var(--text-primary);
   cursor: pointer;
+  max-width: 100%;
 }
 
 .graph-search-form {
   display: flex;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
 }
 
 .graph-search-input {
   padding: 6px 12px;
   font-size: 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
   color: var(--text-primary);
   width: 210px;
 }
@@ -1575,9 +1581,6 @@ tr:hover td {
   padding: 6px 14px;
   font-size: 11.5px;
   font-weight: 600;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
   color: var(--text-secondary);
 }
 
@@ -1590,6 +1593,12 @@ tr:hover td {
   background: rgba(239, 68, 68, 0.12);
   border-color: rgba(239, 68, 68, 0.4);
   color: var(--accent-rose);
+}
+
+.graph-node-count {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-inline-start: auto;
 }
 
 .graph-filter-bar {
@@ -1627,10 +1636,18 @@ tr:hover td {
   transition: all var(--transition-fast);
 }
 
-.type-pill.disabled {
-  opacity: 0.4;
-  border-color: var(--border-subtle) !important;
-  background: transparent !important;
+.type-pill[aria-pressed="true"] {
+  border-color: var(--type-border);
+  color: var(--text-primary);
+}
+
+.type-pill[aria-pressed="false"] {
+  background: var(--bg-surface);
+  color: var(--text-muted);
+}
+
+.type-pill[aria-pressed="false"] .type-dot {
+  opacity: 0.45;
 }
 
 .type-dot {
@@ -1730,7 +1747,9 @@ tr:hover td {
 
 body { line-height: 1.5; }
 .shell { --rail-width: 216px; --workspace-gutter: clamp(18px, 3vw, 44px); }
+.shell.sidebar-collapsed { --rail-width: 0px; }
 .sidebar { width: var(--rail-width); padding: 24px 14px 16px; box-shadow: none; }
+.sidebar[hidden] { display: none; }
 .sidebar > .wordmark, .sidebar > .eyebrow { margin-inline: 10px; }
 .wordmark span, .dot { animation: none; filter: none; box-shadow: none; }
 .sidebar nav button { min-height: 40px; text-align: left; }
@@ -1749,6 +1768,8 @@ body { line-height: 1.5; }
   gap: 12px;
   flex-wrap: wrap;
 }
+.workspace-header-start { display: flex; align-items: center; gap: 12px; }
+.workspace > header .sidebar-toggle { width: 40px; height: 40px; flex: none; padding: 0; }
 .heading, .panel-head, .case-next {
   display: flex;
   align-items: center;
@@ -1798,7 +1819,6 @@ button, input:not([type='range']), select { min-height: 36px; }
 }
 .import-panel form { max-width: 660px; }
 .import-panel input, .import-panel select { width: 100%; max-width: 100%; }
-.graph-view-toolbar, .graph-filter-bar { flex-wrap: wrap; }
 .graph-search-form { min-width: 0; }
 .graph-search-input { min-width: 0; }
 .notice, .error { overflow-wrap: anywhere; }
