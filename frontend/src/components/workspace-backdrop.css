@@ -1,0 +1,53 @@
+/* Workspace background (WorkspaceBackdrop.jsx): square grid + cursor glow.
+   Sits behind the whole workspace; the shell is transparent so the grid shows between panels. */
+.shell { background-color: transparent; }
+
+.ws-backdrop {
+  --mx: -999px;
+  --my: -999px;
+  --cell: 44px;
+  /* light theme: no tint, only the grid lines under the cursor darken */
+  --grid: var(--lab-grid);
+  --grid-lit: rgb(138 90 6 / 38%);
+  --glow: transparent;
+  --lit-radius: 240px;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.dark-theme .ws-backdrop {
+  --grid-lit: rgb(242 181 68 / 42%);
+  --glow: rgb(242 181 68 / 13%);
+}
+
+.ws-backdrop > div { position: absolute; inset: 0; }
+
+.ws-backdrop-grid,
+.ws-backdrop-lit {
+  background-image:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+  background-size: var(--cell) var(--cell);
+  background-position: -1px -1px;
+}
+/* The same grid in a stronger colour, visible only in a circle around the cursor. */
+.ws-backdrop-lit {
+  --grid: var(--grid-lit);
+  -webkit-mask-image: radial-gradient(var(--lit-radius) circle at var(--mx) var(--my), #000 0%, rgb(0 0 0 / 35%) 45%, transparent 100%);
+  mask-image: radial-gradient(var(--lit-radius) circle at var(--mx) var(--my), #000 0%, rgb(0 0 0 / 35%) 45%, transparent 100%);
+}
+.ws-backdrop-glow {
+  background: radial-gradient(440px circle at var(--mx) var(--my), var(--glow), transparent 70%);
+}
+
+.ws-backdrop-glow,
+.ws-backdrop-lit { opacity: 0; transition: opacity .45s ease; }
+.ws-backdrop[data-glow="on"] :is(.ws-backdrop-glow, .ws-backdrop-lit) { opacity: 1; }
+.ws-backdrop[data-glow="dim"] :is(.ws-backdrop-glow, .ws-backdrop-lit) { opacity: .25; }
+
+/* Static grid only: touch screens and reduced motion. */
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .ws-backdrop-glow, .ws-backdrop-lit { display: none; }
+}

@@ -13,8 +13,8 @@ import { findingMark, findingStates } from '../graphFindings';
 const NT = {
   case: { c: '#b388ff', n: 'Case' },
   doc: { c: '#8fa8ff', n: 'Evidence' },
-  person: { c: '#4cc9f0', n: 'Person' },
-  account: { c: '#ffb703', n: 'Account' },
+  person: { c: '#F2B544', n: 'Person' },
+  account: { c: '#7CC4FF', n: 'Account' },
   device: { c: '#f72585', n: 'Device' },
   place: { c: '#80ed99', n: 'Location' }
 };

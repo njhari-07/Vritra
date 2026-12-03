@@ -98,7 +98,7 @@ function PlaceReview({ item, path, api, people, onSave, onSource }) {
   </article>;
 }
 
-export default function DocumentPlaces({ caseId, api, onSource, onChanged, people, darkMode }) {
+export default function DocumentPlaces({ caseId, api, onSource, onChanged, people, darkMode, onUpload, children }) {
   const [places, setPlaces] = useState(null);
   const [error, setError] = useState('');
   const [limit, setLimit] = useState(15);
@@ -119,17 +119,31 @@ export default function DocumentPlaces({ caseId, api, onSource, onChanged, peopl
     onChanged();
   }
 
-  return <section className="panel document-places">
-    <div className="panel-head"><h2>Places from documents</h2>{places && <span>{confirmed.length} mapped · {places.length} extracted</span>}</div>
-    <p>Review place names found in FIRs, court documents, and pasted text. Map markers keep the source’s wording and level of precision.</p>
-    {error && <p role="alert" className="error">{error}</p>}
-    {!places && !error && <p role="status">Loading place evidence…</p>}
-    {places?.length === 0 && <p className="empty">Upload a document with a place mention to start mapping this case.</p>}
-    {confirmed.length > 0 && <Suspense fallback={<p role="status">Loading map…</p>}>
+  // Laid out as the Timeline page's "Places from documents" panel (components/workspace/vw.css).
+  return <section className="vw-panel vw-places" aria-label="Places from documents">
+    <div className="vw-panel__head" style={{ justifyContent: 'space-between' }}>
+      <h2 className="vw-panel__title" style={{ fontSize: 16 }}>Places from documents</h2>
+      {places && <span className="vw-mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{confirmed.length} mapped · {places.length} extracted</span>}
+    </div>
+    {error && <p role="alert" className="vw-error vw-pad">{error}</p>}
+    {!places && !error && <p role="status" className="vw-empty">Loading place evidence…</p>}
+    {confirmed.length > 0 && <div className="document-places"><Suspense fallback={<p role="status" className="vw-empty">Loading map…</p>}>
       <PlaceMap entries={confirmed} onSource={onSource} darkMode={darkMode} />
-    </Suspense>}
-    {places?.slice(0, limit).map(item => <PlaceReview key={item.id} item={item} path={path} api={api} people={people}
-      onSave={saved} onSource={onSource} />)}
-    {places?.length > limit && <Button variant="outline" size="sm" onClick={() => setLimit(limit + 15)}>Show more places</Button>}
+    </Suspense></div>}
+    {places && !confirmed.length && <div className="vw-board" style={{ height: 150, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--signal-text)' }}>
+      <span style={{ width: 64, height: 64, borderRadius: 9999, border: '1.5px dashed var(--signal)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>
+      </span>
+    </div>}
+    <div className="vw-pad">
+      <p className="vw-sub">Review place names found in FIRs, court documents, and pasted text. Map markers keep the source’s wording and level of precision.</p>
+      {places?.length === 0 && onUpload && <button type="button" className="vw-btn" onClick={onUpload}>Upload a document with a place mention</button>}
+    </div>
+    {places?.length > 0 && <div className="vw-scroll vw-places-list document-places">
+      {places.slice(0, limit).map(item => <PlaceReview key={item.id} item={item} path={path} api={api} people={people}
+        onSave={saved} onSource={onSource} />)}
+      {places.length > limit && <Button variant="outline" size="sm" onClick={() => setLimit(limit + 15)}>Show more places</Button>}
+    </div>}
+    {children}
   </section>;
 }

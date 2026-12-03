@@ -7,32 +7,35 @@ import { useAuth, UserButton } from '@clerk/react';
 export const CLERK_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || '';
 export const clerkEnabled = /^pk_(test|live)_/.test(CLERK_KEY);
 
-export const clerkAppearance = {
-  variables: {
-    // "Case File Night": gold for the primary action, navy surfaces, blue focus.
-    colorPrimary: '#F2B544',
-    colorPrimaryForeground: '#0A1020',
-    colorBackground: '#131E35',
-    colorForeground: '#EDF2FA',
-    colorMutedForeground: '#A59FC4',
-    colorInput: '#0A1020',
-    colorInputForeground: '#EDF2FA',
-    colorRing: '#5AA9FF',
-    colorDanger: '#FF6B5B',
-    colorSuccess: '#3DD6B5',
-    borderRadius: '10px',
-    fontFamily: 'Inter, system-ui, sans-serif'
-  },
-  elements: {
-    card: { boxShadow: '0 30px 80px -20px rgba(0,0,0,.7)', border: '1px solid #233350' },
-    headerTitle: { fontFamily: "'Space Grotesk', Inter, sans-serif", letterSpacing: '-0.02em' },
-    // Clerk's default social button text is dark; make it readable on the dark card.
-    socialButtonsBlockButton: { backgroundColor: '#0A1020', border: '1px solid #233350', color: '#EDF2FA' },
-    socialButtonsBlockButtonText: { color: '#EDF2FA', fontWeight: 500 },
-    dividerLine: { backgroundColor: '#233350' },
-    dividerText: { color: '#A59FC4' }
-  }
-};
+// Clerk draws its own widgets, so it gets the palette as plain colours for the current theme.
+export function clerkAppearance(p, dark) {
+  return {
+    variables: {
+      // Case palette: amber for the primary action and focus, palette surfaces.
+      colorPrimary: p.cta,
+      colorPrimaryForeground: p.onCta,
+      colorBackground: p.surface,
+      colorForeground: p.ink,
+      colorMutedForeground: p.ink3,
+      colorInput: p.bg,
+      colorInputForeground: p.ink,
+      colorRing: p.accent,
+      colorDanger: p.rose,
+      colorSuccess: p.signal,
+      borderRadius: '10px',
+      fontFamily: 'Inter, system-ui, sans-serif'
+    },
+    elements: {
+      card: { boxShadow: dark ? '0 30px 80px -20px rgba(0,0,0,.7)' : '0 30px 80px -24px rgba(15,23,42,.22)', border: `1px solid ${p.line}` },
+      headerTitle: { fontFamily: "'Space Grotesk', Inter, sans-serif", letterSpacing: '-0.02em' },
+      // Clerk's default social button text is dark; keep it readable on either card.
+      socialButtonsBlockButton: { backgroundColor: p.bg, border: `1px solid ${p.line}`, color: p.ink },
+      socialButtonsBlockButtonText: { color: p.ink, fontWeight: 500 },
+      dividerLine: { backgroundColor: p.line },
+      dividerText: { color: p.ink3 }
+    }
+  };
+}
 
 /** Full-screen loading state, shown while the session or a page chunk loads. */
 export function Splash({ label = 'Checking your session…' }) {
