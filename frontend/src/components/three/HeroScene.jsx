@@ -3,12 +3,13 @@ import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import TwinklingStars from './TwinklingStars';
+import { useTheme } from '../../theme';
 
-// "Case File Night" entity colours: each colour names one kind of entity.
-const C = {
-  person: '#5AA9FF', account: '#F2B544', phone: '#3DD6B5', place: '#A98BFF', case: '#EDF2FA',
-  link: '#5AA9FF', loop: '#FF6B5B', night: '#0A1020'
-};
+// Entity colours from the shared palette: each colour names one kind of entity.
+const colours = p => ({
+  person: p.accent, account: p.account, phone: p.signal, place: p.violet, case: p.ink,
+  link: p.signal, loop: p.rose, night: p.bg
+});
 const SIZE = { case: 0.2, person: 0.085, account: 0.075, phone: 0.06, place: 0.07 };
 
 function seeded(seed) {
@@ -54,7 +55,7 @@ function buildNetwork() {
   return { nodes, links, loops };
 }
 
-function Network({ dim, animate, anchor }) {
+function Network({ dim, animate, anchor, C, dark }) {
   const tilt = useRef();
   const spin = useRef();
   const dashes = useRef();
@@ -92,10 +93,11 @@ function Network({ dim, animate, anchor }) {
       const s = SIZE[n.type];
       m.makeScale(s, s, s).setPosition(n.p);
       mesh.setMatrixAt(i, m);
-      mesh.setColorAt(i, c.set(C[n.type]).multiplyScalar(n.type === 'case' ? 1.6 : 1.35));
+      // Dark: push colours past 1 so bloom makes them glow. Light: plain colours, no bloom.
+      mesh.setColorAt(i, c.set(C[n.type]).multiplyScalar(dark ? (n.type === 'case' ? 1.6 : 1.35) : 1));
     });
     return mesh;
-  }, [nodes]);
+  }, [nodes, C, dark]);
 
   const linkGeo = useMemo(() => {
     const pos = new Float32Array(links.length * 6);
@@ -162,18 +164,18 @@ function Network({ dim, animate, anchor }) {
       <group ref={spin}>
         <primitive object={nodeMesh} />
         <lineSegments geometry={linkGeo}>
-          <lineBasicMaterial color={C.link} transparent opacity={dim ? 0.12 : 0.22} />
+          <lineBasicMaterial color={C.link} transparent opacity={(dim ? 0.12 : 0.22) * (dark ? 1 : 1.6)} />
         </lineSegments>
         <lineSegments geometry={loopGeo}>
-          <lineBasicMaterial color={C.loop} transparent opacity={dim ? 0.2 : 0.35} />
+          <lineBasicMaterial color={C.loop} transparent opacity={(dim ? 0.2 : 0.35) * (dark ? 1 : 1.4)} />
         </lineSegments>
         <instancedMesh ref={dashes} args={[undefined, undefined, loops.length * DASHES_PER_LOOP]}>
           <cylinderGeometry args={[1, 1, 1, 6]} />
-          <meshBasicMaterial color={new THREE.Color(C.loop).multiplyScalar(2.2)} toneMapped={false} />
+          <meshBasicMaterial color={new THREE.Color(C.loop).multiplyScalar(dark ? 2.2 : 1)} toneMapped={false} />
         </instancedMesh>
         <instancedMesh ref={pulses} args={[undefined, undefined, pulseLinks.length]}>
           <sphereGeometry args={[1, 8, 8]} />
-          <meshBasicMaterial color={new THREE.Color(C.person).multiplyScalar(2.4)} toneMapped={false} />
+          <meshBasicMaterial color={new THREE.Color(C.person).multiplyScalar(dark ? 2.4 : 1)} toneMapped={false} />
         </instancedMesh>
       </group>
     </group>
@@ -182,15 +184,20 @@ function Network({ dim, animate, anchor }) {
 
 export default function HeroScene({ dim = false, anchor }) {
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const { dark, palette } = useTheme();
+  const C = useMemo(() => colours(palette), [palette]);
   return (
     <Canvas camera={{ position: [0, 0.4, 8.2], fov: 50 }} dpr={[1, 1.75]} frameloop={reduced ? 'demand' : 'always'} gl={{ antialias: true }}>
       <color attach="background" args={[C.night]} />
       <fog attach="fog" args={[C.night, 7, 15]} />
-      <TwinklingStars animate={!reduced} />
-      <Network dim={dim} animate={!reduced} anchor={anchor} />
-      <EffectComposer>
-        <Bloom intensity={dim ? 0.55 : 1.0} luminanceThreshold={0.28} luminanceSmoothing={0.3} mipmapBlur />
-      </EffectComposer>
+      <TwinklingStars animate={!reduced} tint={dark ? '#D6E8FF' : palette.ink3} strength={dark ? 1 : 0.55} />
+      <Network dim={dim} animate={!reduced} anchor={anchor} C={C} dark={dark} />
+      {/* Bloom would wash out a light background, so it only runs on the dark theme. */}
+      {dark && (
+        <EffectComposer>
+          <Bloom intensity={dim ? 0.55 : 1.0} luminanceThreshold={0.28} luminanceSmoothing={0.3} mipmapBlur />
+        </EffectComposer>
+      )}
     </Canvas>
   );
 }

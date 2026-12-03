@@ -16,21 +16,21 @@ import './graph3d-timeline.css';
 // "Case File Night": each colour names one kind of entity, shared with the 2D GraphView
 // and the landing scene. Coral is reserved for money that loops.
 export const TYPES = {
-  Person:       { color: '#5AA9FF', size: 3.2, shape: 'sphere' },
-  Account:      { color: '#F2B544', size: 2.4, shape: 'box' },
-  Phone:        { color: '#3DD6B5', size: 2.2, shape: 'sphere' },
-  Location:     { color: '#A98BFF', size: 2.4, shape: 'sphere' },
-  Case:         { color: '#EDF2FA', size: 4.6, shape: 'octa' },
+  Person:       { color: '#F2B544', size: 3.2, shape: 'sphere' },
+  Account:      { color: '#7CC4FF', size: 2.4, shape: 'box' },
+  Phone:        { color: '#34D399', size: 2.2, shape: 'sphere' },
+  Location:     { color: '#A78BFA', size: 2.4, shape: 'sphere' },
+  Case:         { color: '#E6EDF5', size: 4.6, shape: 'octa' },
   Organization: { color: '#C9C3E8', size: 2.8, shape: 'ico' },
   Transaction:  { color: '#8D87B3', size: 1.2, shape: 'sphere' },
   Document:     { color: '#4A5B7C', size: 1.8, shape: 'box' }
 };
 export const FALLBACK = { color: '#8D87B3', size: 2, shape: 'sphere' };
-const LOOP = '#FF6B5B';
+const LOOP = '#FB7185';
 const EDGE_COLORS = {
-  TRANSACTED_WITH: '#F2B544', SENT_FROM: '#F2B544', SENT_TO: '#F2B544', OWNS_ACCOUNT: '#5AA9FF',
-  COMMUNICATED_WITH: '#3DD6B5', INVOLVED_IN_CASE: '#C9C3E8', LOCATED_AT: '#A98BFF',
-  MENTIONED_IN: '#3A4D72', FILED_UNDER: '#3A4D72', RELATED_TO: '#5AA9FF'
+  TRANSACTED_WITH: '#F5B544', SENT_FROM: '#F5B544', SENT_TO: '#F5B544', OWNS_ACCOUNT: '#7CC4FF',
+  COMMUNICATED_WITH: '#34D399', INVOLVED_IN_CASE: '#C9C3E8', LOCATED_AT: '#A78BFA',
+  MENTIONED_IN: '#3A4D72', FILED_UNDER: '#3A4D72', RELATED_TO: '#38BDF8'
 };
 const edgeColor = l => (l.loop ? LOOP : EDGE_COLORS[l.type] || '#3A4D72');
 // Edges that carry something between entities: animated as moving particles.
@@ -314,7 +314,7 @@ function GroupRegions({ groups, active }) {
   return groups.map((g, i) => (
     <mesh key={g.key} ref={el => { meshes.current[i] = el; }} raycast={() => null}>
       <sphereGeometry args={[1, 32, 24]} />
-      <meshBasicMaterial color={active === g.key ? '#5AA9FF' : '#C9C3E8'} transparent side={THREE.BackSide}
+      <meshBasicMaterial color={active === g.key ? '#38BDF8' : '#C9C3E8'} transparent side={THREE.BackSide}
         opacity={active === g.key ? 0.07 : 0.025} depthWrite={false} toneMapped={false} />
     </mesh>
   ));
@@ -915,8 +915,8 @@ export default function Graph3D({ graph, analysis, timelineEvents, onSelect, hei
         onPointerMissed={clearFocus}
         style={{ cursor: hovered ? 'pointer' : !corridor && dragMode === 'pan' ? 'move' : 'grab' }}
       >
-        <color attach="background" args={['#0A1020']} />
-        <fog attach="fog" args={['#0A1020', 300, 1400]} />
+        <color attach="background" args={['#070B12']} />
+        <fog attach="fog" args={['#070B12', 300, 1400]} />
         <Backdrop />
         {corridor ? (
           <>
@@ -969,7 +969,7 @@ export default function Graph3D({ graph, analysis, timelineEvents, onSelect, hei
         </div>
         <div className="g3d-actions">
           {[['timeline', 'Timeline'], ['network', 'Network']].map(([m, label]) => (
-            <button key={m} type="button" className={`g3d-chip ${layout === m ? 'on' : ''}`} style={{ '--chip': '#5AA9FF' }}
+            <button key={m} type="button" className={`g3d-chip ${layout === m ? 'on' : ''}`} style={{ '--chip': '#38BDF8' }}
               aria-pressed={layout === m} onClick={() => switchLayout(m)}><i />{label}</button>
           ))}
           {!corridor && <>
@@ -981,11 +981,11 @@ export default function Graph3D({ graph, analysis, timelineEvents, onSelect, hei
           <button type="button" className={`g3d-chip ${showFlow ? 'on' : ''}`} style={{ '--chip': '#FFD27A' }}
             aria-pressed={showFlow} onClick={() => setShowFlow(v => !v)}><i />Flow</button>
           {!corridor && (
-            <button type="button" className={`g3d-chip ${autoRotate ? 'on' : ''}`} style={{ '--chip': '#A98BFF' }}
+            <button type="button" className={`g3d-chip ${autoRotate ? 'on' : ''}`} style={{ '--chip': '#A78BFA' }}
               aria-pressed={autoRotate} onClick={() => setAutoRotate(v => !v)}><i />Orbit</button>
           )}
           {range && !corridor && (
-            <button type="button" className={`g3d-chip ${timeline.on ? 'on' : ''}`} style={{ '--chip': '#3DD6B5' }}
+            <button type="button" className={`g3d-chip ${timeline.on ? 'on' : ''}`} style={{ '--chip': '#34D399' }}
               aria-pressed={timeline.on}
               onClick={() => setTimeline(tl => (tl.on ? { on: false, t: null, playing: false } : { on: true, t: range.min, playing: true }))}>
               <History className="tw:size-3.5" />Time filter
@@ -1068,8 +1068,8 @@ export default function Graph3D({ graph, analysis, timelineEvents, onSelect, hei
       )}
       {!graph.nodes?.length && (
         <div className={`tw:pointer-events-none tw:absolute tw:inset-x-3 tw:top-1/2 tw:z-[2] tw:-translate-y-1/2 tw:text-center ${besidePanel}`}>
-          <p className="tw:m-0 tw:font-display tw:text-lg tw:font-semibold tw:text-ink">No entities in this case yet</p>
-          <p className="tw:m-0 tw:mt-1 tw:text-sm tw:text-ink-3">Import records or load the sample data to see its timeline.</p>
+          <p className="tw:m-0 tw:font-display tw:text-lg tw:font-semibold tw:text-[#E6EDF5]">No entities in this case yet</p>
+          <p className="tw:m-0 tw:mt-1 tw:text-sm tw:text-[#8A9BB0]">Import records or load the sample data to see its timeline.</p>
         </div>
       )}
 

@@ -11,7 +11,7 @@ import { RELATION_LABELS, fmtAmount, fmtDate, fmtDay } from './graphData';
 
 // Entity colours, kept in sync with TYPES in Graph3D.jsx.
 const TYPE_COLOR = {
-  Person: '#5AA9FF', Account: '#F2B544', Phone: '#3DD6B5', Location: '#A98BFF', Case: '#EDF2FA',
+  Person: '#F2B544', Account: '#7CC4FF', Phone: '#34D399', Location: '#A78BFA', Case: '#E6EDF5',
   Organization: '#C9C3E8', Transaction: '#8D87B3', Document: '#4A5B7C'
 };
 

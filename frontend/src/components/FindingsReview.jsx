@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { cn } from '../lib/utils';
 import { formatCaseTime } from '../case-time';
+import EvidenceBoard from './EvidenceBoard';
+import './findings-review.css';
 
-/* Findings review (Findings design): leads grouped by technique, each one a self-contained card.
+/* Findings review (approved handoff): ranked list · evidence board · detail and decision panel.
    Every line of text is built from fields the backend returned. Nothing is inferred or invented.
    Colours use theme tokens, so the panel follows the workspace's light and dark modes:
    review (violet) = isolation forest, loop (coral) = fund-flow loops only,
@@ -231,77 +233,150 @@ function details(l, kind, ctx) {
   return [['Cases', l.case_ids.join(', ')], ['Visible because', 'Your token covers these cases']];
 }
 
-function FindingCard({ l, kind, ctx, open, onToggle, onReview, onOpen }) {
-  const k = KIND[kind], tone = TONE[k.tone], st = STATE[l.review_state] || STATE.pending;
-  const Body = BODY[kind];
+/* ---------- header stats (shown in the workspace page header) ---------- */
+
+export function FindingStats({ leads, analysis }) {
+  const reviewed = leads.filter(l => (l.review_state || 'pending') !== 'pending').length;
+  const total = leads.length;
+  const coverage = analysis?.traceability_coverage;
+  const pct = total ? reviewed / total : 0;
+  const R = 15, C = 2 * Math.PI * R;
   return (
-    <article aria-label={`${k.tech} finding ${ref(l)}`}
-      className={cn(
-        'tw:relative tw:grid tw:grid-rows-[auto_1fr_auto] tw:overflow-hidden tw:rounded-[18px] tw:border tw:border-border tw:bg-card tw:transition-[translate,border-color,box-shadow] tw:duration-300 tw:ease-out tw:hover:-translate-y-0.5 tw:hover:border-trust/45 tw:hover:shadow-[0_24px_50px_-30px_rgb(0_0_0/60%)]',
-        open && 'tw:border-trust/70 tw:shadow-[0_0_0_1px_var(--trust)]',
-        l.review_state === 'relevant' && 'tw:border-signal/50',
-        l.review_state === 'not_relevant' && 'tw:opacity-65'
-      )}>
-      <span aria-hidden="true" className={cn('tw:absolute tw:inset-y-0 tw:left-0 tw:w-[3px]', tone.bar)} />
-      {/* header strip */}
-      <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:border-b tw:border-border tw:bg-muted/35 tw:py-3 tw:pr-4 tw:pl-5">
-        <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
-          <Pill className={cn(tone.soft, tone.text)}>{k.tech}</Pill>
-          <span className="tw:font-mono tw:text-[11.5px] tw:text-muted-foreground">{ref(l)}</span>
-        </div>
-        <Pill className={st.cls}>{st.label}</Pill>
+    <dl className="fr-stats" aria-label="Review progress">
+      <div className="fr-stat fr-stat-ring">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r={R} className="fr-ring-track" />
+          <circle cx="20" cy="20" r={R} className="fr-ring-fill" strokeDasharray={`${Math.max(pct * C, 2)} ${C}`} transform="rotate(-90 20 20)" />
+        </svg>
+        <div><dd><b>{reviewed}</b><span> / {total}</span></dd><dt>Reviewed</dt></div>
       </div>
-      {/* body */}
-      <div className="tw:grid tw:content-start tw:gap-3.5 tw:py-[18px] tw:pr-5 tw:pl-6">
-        <Body l={l} ctx={ctx} />
-        <p className="tw:m-0 tw:text-[13px] tw:leading-normal tw:text-foreground/75">{l.reason}</p>
-        {open && (
-          <dl className="tw:m-0 tw:grid tw:animate-lp-rise tw:grid-cols-[repeat(auto-fit,minmax(180px,1fr))] tw:gap-x-5 tw:gap-y-3 tw:rounded-xl tw:border tw:border-border tw:bg-background tw:px-4 tw:py-3.5">
-            {details(l, kind, ctx).map(([dt, dd]) => (
-              <div key={dt} className="tw:grid tw:gap-0.5">
-                <dt className="tw:text-[11.5px] tw:text-muted-foreground">{dt}</dt>
-                <dd className="tw:m-0 tw:font-mono tw:text-[12.5px] tw:[overflow-wrap:anywhere] tw:text-foreground">{dd}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+      <div className="fr-stat">
+        <dd className="fr-signal"><b>{coverage != null ? `${Math.round(coverage * 100)}%` : '—'}</b></dd>
+        <dt>Traceable to a source</dt>
       </div>
-      {/* footer: source · details · decision · open */}
-      <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3 tw:border-t tw:border-border tw:py-3 tw:pr-4 tw:pl-5">
-        <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-3">
-          <span className="tw:inline-flex tw:items-center tw:gap-1.5 tw:text-[13px] tw:text-evidence">
-            <Icon d="M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h4" className="tw:size-4" />
-            {l.evidence_ids.length} source{l.evidence_ids.length === 1 ? '' : 's'}
-          </span>
-          <button type="button" onClick={onToggle} aria-expanded={open}
-            className="tw:min-h-9 tw:cursor-pointer tw:rounded-lg tw:border-0 tw:bg-transparent tw:px-2 tw:py-0 tw:text-[13px] tw:font-medium tw:text-trust tw:hover:bg-trust/10">
-            {open ? 'Hide details' : 'Why flagged?'}
-          </button>
-        </div>
-        <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2.5">
-          <div role="group" aria-label="Your decision" className="tw:inline-flex tw:gap-0.5 tw:rounded-xl tw:border tw:border-border tw:bg-background tw:p-[3px]">
-            {DECISIONS.map(([s, label]) => (
-              <button key={s} type="button" aria-pressed={l.review_state === s} onClick={() => onReview(l, s)}
-                className={cn('tw:min-h-9 tw:cursor-pointer tw:rounded-[9px] tw:border-0 tw:bg-transparent tw:px-3 tw:py-0 tw:text-[12.5px] tw:font-medium tw:text-muted-foreground tw:shadow-none tw:hover:translate-y-0 tw:hover:bg-muted tw:hover:text-foreground',
-                  l.review_state === s && DECISION_ON[s])}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <button type="button" onClick={() => onOpen(l)}
-            className="tw:inline-flex tw:min-h-11 tw:cursor-pointer tw:items-center tw:gap-2 tw:rounded-xl tw:border-0 tw:bg-evidence tw:px-4 tw:py-0 tw:text-[13.5px] tw:font-semibold tw:text-background tw:hover:shadow-[0_0_0_5px_rgb(242_181_68/16%)]">
-            Review evidence <span aria-hidden="true">→</span>
-          </button>
-        </div>
+      <div className="fr-stat">
+        <dd><b className="fr-stat-words">Descriptive, in-sample</b></dd>
+        <dt>Not a probability, not about guilt</dt>
       </div>
-    </article>
+    </dl>
   );
 }
 
-export default function FindingsReview({ leads, graph, analysis, tabLabel, search, setSearch, onReview, onOpen }) {
-  const [filter, setFilter] = useState('all');
-  const [open, setOpen] = useState(null);
-  const [collapsed, setCollapsed] = useState({});
+/* ---------- list rows ---------- */
+
+const RANKED_BY = { centrality: 'PageRank', isolation_forest: 'unusualness score', fund_flow: 'route length', fund_pattern: 'matched rows', cross_case: 'cases' };
+
+function metricOf(l, kind) {
+  if (kind === 'centrality') return `PR ${(l.structural_context?.pagerank ?? 0).toFixed(3)}`;
+  if (kind === 'isolation_forest') return `SCORE ${(l.behavior_score ?? 0).toFixed(2)}`;
+  if (kind === 'fund_flow') return `${l.transaction_ids?.length ?? 0} HOPS`;
+  if (kind === 'fund_pattern') return `${l.transaction_ids?.length ?? 0} ROWS`;
+  return `${l.case_ids?.length ?? 0} CASES`;
+}
+
+function subOf(l, node) {
+  const c = l.structural_context?.community;
+  return `${node?.type || 'Entity'}${c != null ? ` · community ${c + 1}` : ''}`;
+}
+
+const TypeMark = ({ type, tone }) => (
+  type === 'Account' ? <i className="fr-mark fr-mark-square" aria-hidden="true" />
+    : type === 'Person' ? <i className="fr-mark fr-mark-dot" aria-hidden="true" />
+      : <i className="fr-mark fr-mark-dot" style={{ background: `var(--${tone})` }} aria-hidden="true" />
+);
+
+function FindingRow({ l, kind, index, node, selected, onSelect }) {
+  const st = STATE[l.review_state] || STATE.pending;
+  return (
+    <li>
+      <button type="button" className={cn('fr-row', selected && 'on')} aria-pressed={selected} onClick={() => onSelect(l.id)}>
+        <span className="fr-row-n">{String(index + 1).padStart(2, '0')}</span>
+        <TypeMark type={node?.type} tone={KIND[kind].tone} />
+        <span className="fr-row-main">
+          <b>{node?.label || l.subject_ids?.[0] || ref(l)}</b>
+          <small>{subOf(l, node)}</small>
+        </span>
+        <span className="fr-row-end">
+          <Pill className={st.cls}>{st.label}</Pill>
+          <small>{metricOf(l, kind)}</small>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/* ---------- detail panel ---------- */
+
+function MetricRows({ l, max }) {
+  const s = l.structural_context || {};
+  return (
+    <div className="fr-metrics">
+      {[['Degree', 'degree'], ['Betweenness', 'betweenness'], ['PageRank', 'pagerank']].map(([label, key]) => (
+        <div key={key} className="fr-metric">
+          <span>{label}</span><b>{(s[key] ?? 0).toFixed(3)}</b>
+          <div className="fr-bar"><i style={{ width: `${Math.max(3, Math.min(100, max[key] ? ((s[key] ?? 0) / max[key]) * 100 : 0))}%` }} /></div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function FindingDetail({ l, kind, ctx, onReview, onOpen }) {
+  const [why, setWhy] = useState(false);
+  const k = KIND[kind], tone = TONE[k.tone], st = STATE[l.review_state] || STATE.pending;
+  const node = ctx.node(l.subject_ids?.[0]);
+  const Body = BODY[kind];
+  return (
+    <aside className="fr-panel fr-detail" aria-label={`Finding ${ref(l)}`}>
+      <div className="fr-detail-scroll">
+        <div className="fr-detail-head">
+          <div className="fr-detail-pills">
+            <Pill className={cn(tone.soft, tone.text)}>{k.tech}</Pill>
+            <Pill className={st.cls}>{st.label}</Pill>
+          </div>
+          <h2>{node?.label || k.title}</h2>
+          <p className="fr-detail-sub">{subOf(l, node)}<span>{ref(l)}</span></p>
+        </div>
+        <div className="fr-detail-body">
+          {kind === 'centrality' ? <MetricRows l={l} max={ctx.maxMetric} /> : <Body l={l} ctx={ctx} />}
+          <p className="fr-reason">{l.reason}</p>
+          <div className="fr-detail-links">
+            <span className="fr-sources">
+              <Icon d="M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h4" className="tw:size-4" />
+              {l.evidence_ids.length} source{l.evidence_ids.length === 1 ? '' : 's'}
+            </span>
+            <button type="button" className="fr-link" aria-expanded={why} onClick={() => setWhy(w => !w)}>{why ? 'Hide details' : 'Why flagged?'}</button>
+          </div>
+          {why && (
+            <dl className="fr-why">
+              {details(l, kind, ctx).map(([dt, dd]) => (
+                <div key={dt}><dt>{dt}</dt><dd>{dd}</dd></div>
+              ))}
+            </dl>
+          )}
+        </div>
+      </div>
+      <div className="fr-decide">
+        <p className="fr-eyebrow">Your decision</p>
+        <div role="group" aria-label="Your decision" className="fr-segment">
+          {DECISIONS.map(([s, label]) => (
+            <button key={s} type="button" aria-pressed={l.review_state === s} onClick={() => onReview(l, s)}
+              className={cn(l.review_state === s && 'on', 'fr-seg-' + s)}>{label}</button>
+          ))}
+        </div>
+        <button type="button" className="fr-cta" onClick={() => onOpen(l)}>Review evidence <span aria-hidden="true">→</span></button>
+      </div>
+    </aside>
+  );
+}
+
+/* ---------- page ---------- */
+
+const VISIBLE_ROWS = 3;
+
+export default function FindingsReview({ leads, graph, analysis, tabLabel, search, setSearch, onReview, onOpen, onOpenGraph }) {
+  const [picked, setPicked] = useState(null);
+  const [more, setMore] = useState({});
 
   const ctx0 = useMemo(() => {
     const nodes = new Map((graph?.nodes || []).map(n => [n.id, n]));
@@ -322,57 +397,35 @@ export default function FindingsReview({ leads, graph, analysis, tabLabel, searc
       if (!map.has(key)) map.set(key, { key, kind, scope: kind === 'isolation_forest' ? scopeLabel(l.score_scope) : '', items: [] });
       map.get(key).items.push(l);
     });
-    const order = ['fund_flow', 'fund_pattern', 'cross_case', 'isolation_forest', 'centrality'];
+    const order = ['centrality', 'fund_flow', 'fund_pattern', 'cross_case', 'isolation_forest'];
     return [...map.values()]
       .map(g => ({ ...g, items: [...g.items].sort((a, b) => (b.behavior_score ?? b.structural_context?.pagerank ?? 0) - (a.behavior_score ?? a.structural_context?.pagerank ?? 0)) }))
       .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || b.items.length - a.items.length);
   }, [visible]);
 
-  const kinds = [...new Set(groups.map(g => g.kind))];
-  const shown = groups.filter(g => filter === 'all' || g.kind === filter);
   const maxMetric = useMemo(() => {
     const m = { degree: 0, betweenness: 0, pagerank: 0 };
     leads.forEach(l => Object.keys(m).forEach(k => { m[k] = Math.max(m[k], l.structural_context?.[k] ?? 0); }));
     return m;
   }, [leads]);
 
-  const all = leads;
-  const count = s => all.filter(l => (l.review_state || 'pending') === s).length;
-  const reviewed = all.length - count('pending');
-  const coverage = analysis?.traceability_coverage;
-  const blocked = analysis?.blocked_untraceable ?? 0;
+  // The selected finding: the one the investigator picked, else the top of the first group.
+  const flat = groups.flatMap(g => g.items.map(l => ({ l, g })));
+  const current = flat.find(x => x.l.id === picked) || flat[0];
+  const selectedGroup = current?.g;
+  // The board shows the top findings of the selected finding's group, always including the selected one.
+  const boardFindings = useMemo(() => {
+    if (!current) return [];
+    const top = selectedGroup.items.slice(0, 3);
+    return top.some(l => l.id === current.l.id) ? top : [...top.slice(0, 2), current.l];
+  }, [current, selectedGroup]);
+
   const anomalyGroups = analysis?.anomaly_status || [];
-  const tile = 'tw:grid tw:content-start tw:gap-2 tw:rounded-2xl tw:border tw:border-border tw:bg-card tw:px-5 tw:py-4';
+  const single = groups.length === 1 ? KIND[groups[0].kind] : null;
+  const ctxFor = g => ({ ...ctx0, group: g, maxMetric, rank: g.items.indexOf(current?.l) + 1 });
 
   return (
-    <section className="tw:grid tw:gap-6" aria-label={`${tabLabel} findings`}>
-      {/* summary tiles */}
-      <div className="tw:grid tw:grid-cols-[repeat(auto-fit,minmax(210px,1fr))] tw:gap-3.5">
-        <div className={tile}>
-          <span className="tw:text-xs tw:text-muted-foreground">Reviewed in this tab</span>
-          <div className="tw:flex tw:items-baseline tw:gap-2"><strong className="tw:font-display tw:text-[28px] tw:text-foreground">{reviewed}</strong><span className="tw:text-sm tw:text-muted-foreground">of {all.length}</span></div>
-          <Bar pct={all.length ? (reviewed / all.length) * 100 : 0} className="tw:bg-evidence" />
-        </div>
-        <div className={tile}>
-          <span className="tw:text-xs tw:text-muted-foreground">Your decisions</span>
-          <div className="tw:flex tw:flex-wrap tw:gap-1.5">
-            <Pill className={STATE.relevant.cls}>{count('relevant')} relevant</Pill>
-            <Pill className={STATE.insufficient_evidence.cls}>{count('insufficient_evidence')} need evidence</Pill>
-            <Pill className="tw:bg-muted tw:text-muted-foreground">{count('not_relevant')} not relevant</Pill>
-          </div>
-        </div>
-        <div className={tile}>
-          <span className="tw:text-xs tw:text-muted-foreground">Case findings traceable to a source</span>
-          <strong className="tw:font-display tw:text-[28px] tw:text-signal">{coverage != null ? `${Math.round(coverage * 100)}%` : '—'}</strong>
-          <span className="tw:text-xs tw:text-muted-foreground">{blocked} untraceable lead{blocked === 1 ? '' : 's'} blocked</span>
-        </div>
-        <div className={tile}>
-          <span className="tw:text-xs tw:text-muted-foreground">Scores are</span>
-          <strong className="tw:font-display tw:text-lg tw:leading-snug tw:text-foreground">descriptive, in-sample</strong>
-          <span className="tw:text-xs tw:text-muted-foreground">Not a probability, not about guilt.</span>
-        </div>
-      </div>
-
+    <section className="fr" aria-label={`${tabLabel} findings`}>
       {tabLabel === 'Flagged behaviour' && <section className="tw:grid tw:gap-2 tw:rounded-2xl tw:border tw:border-border tw:bg-card tw:p-4" aria-label="Transaction groups scored">
         <h2 className="tw:m-0 tw:text-base">Transaction groups for Isolation Forest</h2>
         {anomalyGroups.length ? <ul className="tw:m-0 tw:grid tw:list-none tw:gap-2 tw:p-0">
@@ -386,68 +439,49 @@ export default function FindingsReview({ leads, graph, analysis, tabLabel, searc
       {tabLabel === 'Flagged behaviour' && (analysis?.fund_flow_truncated || analysis?.fund_patterns_truncated) &&
         <p role="status" className="tw:m-0 tw:text-sm tw:text-muted-foreground">A fund-flow search reached its result or scan limit. More routes may exist.</p>}
 
-      {/* search + filters */}
-      <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2.5">
-        <label className="tw:flex tw:min-h-11 tw:flex-[1_1_280px] tw:items-center tw:gap-2.5 tw:rounded-xl tw:border tw:border-border tw:bg-card tw:px-3.5 tw:focus-within:border-trust">
-          <Icon d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5" className="tw:size-[18px] tw:text-muted-foreground" />
-          <span className="tw:sr-only">Search findings</span>
-          <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search entities, accounts or findings…"
-            className="tw:m-0 tw:min-h-0 tw:w-full tw:flex-1 tw:border-0 tw:bg-transparent tw:p-0 tw:text-sm tw:text-foreground tw:shadow-none tw:outline-none tw:focus:shadow-none" />
-        </label>
-        {kinds.length > 1 && [['all', 'All', null], ...kinds.map(k => [k, KIND[k].title, KIND[k].tone])].map(([k, label, tone]) => {
-          const n = k === 'all' ? visible.length : groups.filter(g => g.kind === k).reduce((s, g) => s + g.items.length, 0);
-          const on = filter === k;
-          return (
-            <button key={k} type="button" aria-pressed={on} onClick={() => setFilter(k)}
-              className={cn('tw:inline-flex tw:min-h-10 tw:cursor-pointer tw:items-center tw:gap-2 tw:rounded-full tw:border tw:border-border tw:bg-transparent tw:px-3.5 tw:py-0 tw:text-[13px] tw:text-foreground/85 tw:shadow-none tw:hover:border-trust/60',
-                on && 'tw:border-foreground tw:bg-foreground tw:font-semibold tw:text-background tw:hover:border-foreground')}>
-              {tone && <i className={cn('tw:size-2 tw:rounded-full', TONE[tone].bar)} />}
-              {label}<span className="tw:font-mono tw:text-[11px] tw:opacity-75">{n}</span>
-            </button>
-          );
-        })}
+      <div className="fr-layout">
+        {/* ranked list */}
+        <section className="fr-panel fr-list" aria-label="Ranked findings">
+          <div className="fr-list-head">
+            <h2>{single ? single.title : tabLabel}</h2>
+            <Pill className="fr-count">{visible.length} FINDING{visible.length === 1 ? '' : 'S'}</Pill>
+          </div>
+          <label className="fr-search">
+            <Icon d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5" className="tw:size-4" />
+            <span className="tw:sr-only">Search findings</span>
+            <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search entities or accounts…" />
+          </label>
+          <div className="fr-list-scroll">
+            {groups.map(g => {
+              const open = q || more[g.key];
+              const rows = open ? g.items : g.items.slice(0, VISIBLE_ROWS);
+              const hidden = g.items.length - rows.length;
+              return (
+                <div key={g.key} className="fr-group">
+                  {!single && <p className="fr-group-title">{KIND[g.kind].title}{g.scope ? ` · ${g.scope}` : ''} <span>{g.items.length}</span></p>}
+                  <p className="fr-eyebrow">Ranked by {RANKED_BY[g.kind]}</p>
+                  <ol className="fr-rows">
+                    {rows.map((l, i) => (
+                      <FindingRow key={l.id} l={l} kind={g.kind} index={i} node={ctx0.node(l.subject_ids?.[0])}
+                        selected={current?.l.id === l.id} onSelect={setPicked} />
+                    ))}
+                  </ol>
+                  {hidden > 0 && <button type="button" className="fr-link fr-more" onClick={() => setMore(m => ({ ...m, [g.key]: true }))}>Show {hidden} more finding{hidden === 1 ? '' : 's'}</button>}
+                  {!q && more[g.key] && g.items.length > VISIBLE_ROWS && <button type="button" className="fr-link fr-more" onClick={() => setMore(m => ({ ...m, [g.key]: false }))}>Show fewer</button>}
+                </div>
+              );
+            })}
+            {!groups.length && <p className="fr-empty">No findings match this view.</p>}
+          </div>
+        </section>
+
+        <EvidenceBoard findings={boardFindings} selectedId={current?.l.id} onSelect={setPicked} graph={graph} onOpenGraph={onOpenGraph} />
+
+        {current
+          ? <FindingDetail key={current.l.id} l={current.l} kind={current.g.kind} ctx={ctxFor(current.g)} onReview={onReview} onOpen={onOpen} />
+          : <aside className="fr-panel fr-detail"><p className="fr-empty">Select a finding to review it.</p></aside>}
       </div>
-
-      {/* groups */}
-      {shown.map(g => {
-        const k = KIND[g.kind], tone = TONE[k.tone];
-        // Open by default: every loop / cross-case / centrality group, and the first unusual-amount set.
-        const firstIf = shown.find(x => x.kind === 'isolation_forest')?.key;
-        const exp = q ? true : collapsed[g.key] === undefined ? (g.kind !== 'isolation_forest' || g.key === firstIf) : !collapsed[g.key];
-        const ctxG = { ...ctx0, group: g, maxMetric };
-        return (
-          <section key={g.key} className="tw:grid tw:gap-3.5 tw:border-t tw:border-border tw:pt-5 tw:first-of-type:border-t-0 tw:first-of-type:pt-0">
-            <button type="button" aria-expanded={exp} onClick={() => setCollapsed(c => ({ ...c, [g.key]: exp }))}
-              className="tw:flex tw:min-h-0 tw:w-full tw:cursor-pointer tw:items-center tw:gap-3.5 tw:rounded-xl tw:border-0 tw:bg-transparent tw:px-1 tw:py-1.5 tw:text-left tw:shadow-none tw:hover:translate-y-0 tw:hover:bg-muted/50">
-              <span className={cn('tw:grid tw:size-10 tw:shrink-0 tw:place-items-center tw:rounded-xl', tone.soft, tone.text)}><Icon d={k.icon} /></span>
-              <span className="tw:grid tw:min-w-0 tw:flex-1 tw:gap-0.5">
-                <span className="tw:flex tw:flex-wrap tw:items-center tw:gap-2.5">
-                  <span className="tw:font-display tw:text-lg tw:font-semibold tw:text-foreground">{k.title}</span>
-                  <Pill className={cn(tone.soft, tone.text)}>{g.items.length} FINDING{g.items.length === 1 ? '' : 'S'}</Pill>
-                  {g.scope && <span className="tw:font-mono tw:text-[11.5px] tw:text-muted-foreground">{g.scope}</span>}
-                </span>
-                <span className="tw:text-[13px] tw:text-muted-foreground">{k.blurb}</span>
-              </span>
-              <span className="tw:flex tw:items-center tw:gap-1.5 tw:text-[13px] tw:text-muted-foreground">
-                {exp ? 'Collapse' : `Show ${g.items.length}`}
-                <Icon d="M6 9l6 6 6-6" className={cn('tw:size-4 tw:transition-transform tw:duration-200', exp && 'tw:rotate-180')} />
-              </span>
-            </button>
-            {exp && (
-              <div className="tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,500px),1fr))] tw:gap-3.5">
-                {g.items.map((l, i) => (
-                  <FindingCard key={l.id} l={l} kind={g.kind} ctx={{ ...ctxG, rank: i + 1 }}
-                    open={open === l.id} onToggle={() => setOpen(o => (o === l.id ? null : l.id))}
-                    onReview={onReview} onOpen={onOpen} />
-                ))}
-              </div>
-            )}
-          </section>
-        );
-      })}
-
-      {!shown.length && <p className="tw:m-0 tw:rounded-2xl tw:border tw:border-dashed tw:border-border tw:p-8 tw:text-center tw:text-sm tw:text-muted-foreground">No findings match this view.</p>}
-      <p className="tw:m-0 tw:text-center tw:text-xs tw:text-muted-foreground">Synthetic demonstration data · Decision support, never a verdict</p>
+      <p className="fr-foot">Synthetic demonstration data · Decision support, never a verdict</p>
     </section>
   );
 }
