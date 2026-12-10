@@ -20,7 +20,7 @@ import QualityTab from './components/QualityTab';
 import AuditTab from './components/AuditTab';
 import EvidenceDrawer from './components/EvidenceDrawer';
 import FindingsReview, { FindingStats } from './components/FindingsReview';
-import CaseMark from './components/CaseMark';
+import BrandMark from './components/BrandMark';
 import './workspace-layout.css';
 import GraphExplorerTab from './components/GraphExplorerTab';
 import WorkspaceBackdrop from './components/WorkspaceBackdrop';
@@ -73,21 +73,21 @@ export default function App({ userSlot = null }) {
   const [casesList, setCasesList] = useState([]);
   const [activeCase, setActiveCase] = useState('');
   const [graph, setGraph] = useState(null);
+  const [graphFocus, setGraphFocus] = useState(null);
   const [analysis, setAnalysis] = useState(null);
   const [tab, setTab] = useState('Overview');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [showSamplePicker, setShowSamplePicker] = useState(false);
   const [samplePackages, setSamplePackages] = useState([]);
-  const [sampleDataset, setSampleDataset] = useState('');
-  const [sampleError, setSampleError] = useState('');
   const [selected, setSelected] = useState(null);
   const [ev, setEv] = useState(null);
   const [search, setSearch] = useState('');
   // Rows for the Resolution / Timeline / Quality / Audit tabs, tagged with the tab they were
   // loaded for. Each tab only renders its own rows, so switching tabs never draws another tab's data.
-  const [listState, setListState] = useState({ tab: null, rows: [] });
-  const list = listState.tab === tab && Array.isArray(listState.rows) ? listState.rows : [];
+  const [listState, setListState] = useState(null);
+  const currentList = listState?.tab === tab && listState.caseId === activeCase ? listState : null;
+  const list = currentList?.rows ?? [];
+  const listLoading = Boolean(activeCase && !currentList);
   const [notice, setNotice] = useState('');
   const sessionToken = useRef('');
   const caseRequest = useRef(null);
@@ -111,6 +111,7 @@ export default function App({ userSlot = null }) {
   const [rawTitle, setRawTitle] = useState('FIR-CRIME-REGISTRY-01');
   const [rawSourceType, setRawSourceType] = useState('police_fir');
   const [rawExampleId, setRawExampleId] = useState(null);
+  const [rawIsSynthetic, setRawIsSynthetic] = useState(false);
   const [rawError, setRawError] = useState('');
   const [rawExtracting, setRawExtracting] = useState(false);
   const [importDone, setImportDone] = useState(false);
@@ -187,7 +188,11 @@ export default function App({ userSlot = null }) {
     setBusy(true);
     setError('');
     try {
-      const [m, cList] = await Promise.all([api('/me', options), api('/cases', options)]);
+      const [m, cList, samples] = await Promise.all([
+        api('/me', options),
+        api('/cases', options),
+        api('/sample-datasets', options).catch(() => null),
+      ]);
       if (controller.signal.aborted) return;
       const preferred = targetCase || m.active_case || activeCase;
       const selCase = cList.find(item => item.case_id === preferred)?.case_id || cList[0]?.case_id || '';
@@ -207,6 +212,8 @@ export default function App({ userSlot = null }) {
       if (controller.signal.aborted) return;
       setMe({ ...m, active_case: selCase || null });
       setCasesList(cList);
+      if (samples) setSamplePackages(samples);
+      else setError('Sample cases are unavailable. Refresh to try again.');
       setActiveCase(selCase);
       if (selCase !== activeCase || !selCase) {
         setGraph(null);
@@ -256,14 +263,7 @@ export default function App({ userSlot = null }) {
     if (token) load();
   }, [token]);
 
-  const listKey = useRef('');
   useEffect(() => {
-    const key = tab + '|' + activeCase;
-    if (listKey.current !== key) {
-      listKey.current = key;
-      selectItem(null);
-      setListState({ tab: null, rows: [] });
-    }
     if (!me || !activeCase) return;
     let current = true;
     const paths = {
@@ -273,17 +273,31 @@ export default function App({ userSlot = null }) {
       Quality: '/quality?case=' + encodeURIComponent(activeCase),
       Audit: '/audit?case=' + encodeURIComponent(activeCase)
     };
-    if (paths[tab]) api(paths[tab]).then(data => { if (current) setListState({ tab, rows: data }); })
-      .catch(error => { if (current) setError(error.message); });
+    if (paths[tab]) api(paths[tab]).then(rows => { if (current) setListState({ tab, caseId: activeCase, rows }); })
+      .catch(error => { if (current) setListState({ tab, caseId: activeCase, error: error.message }); });
     return () => { current = false; };
   }, [tab, me, activeCase]);
+
+  const openTab = name => {
+    if (name === tab) return;
+    selectItem(null);
+    setListState(null);
+    setSearch('');
+    setGraphFocus(null);
+    if (name !== 'Audit') setAuditQuery('');
+    setTab(name);
+  };
 
   const changeCase = cId => {
     selectItem(null);
     setGraph(null);
+    setGraphFocus(null);
     setAnalysis(null);
+    setListState(null);
+    setSearch('');
+    setAuditQuery('');
     setShowTrainingStudio(false);
-    load(cId);
+    return load(cId);
   };
 
   const handleCreateCase = async e => {
@@ -299,9 +313,9 @@ export default function App({ userSlot = null }) {
       });
       setShowNewCaseModal(false);
       setNewCaseInput('');
-      setNotice(`Case "${cId}" created. Ingest investigation data or load sample package to begin.`);
+      setNotice(`Case "${cId}" created. Import records to begin.`);
       await load(cId);
-      setTab('Dossiers');
+      openTab('Dossiers');
     } catch (e) {
       setError(e.message);
     } finally {
@@ -323,41 +337,22 @@ export default function App({ userSlot = null }) {
     }
   };
 
-  const openSamplePicker = async () => {
-    setSampleError('');
-    setShowSamplePicker(true);
-    if (samplePackages.length) return;
-    try {
-      const packages = await api('/sample-datasets');
-      setSamplePackages(packages);
-      setSampleDataset(packages[0]?.id || '');
-    } catch (e) {
-      setSampleError(e.message);
-    }
-  };
-
-  const handleLoadSample = async event => {
-    event.preventDefault();
-    if (!activeCase || !sampleDataset || busy) return;
+  const openSampleCase = async sample => {
+    const currentToken = sessionToken.current;
     setBusy(true);
-    setSampleError('');
+    setError('');
+    setNotice(`Opening ${sample.title}…`);
     try {
-      const result = await api(
-        `/cases/${encodeURIComponent(activeCase)}/load-sample?dataset=${encodeURIComponent(sampleDataset)}`,
-        { method: 'POST' }
-      );
-      setShowSamplePicker(false);
-      const outcome = [
-        `${result.accepted_new} evidence records added`,
-        result.recognized_repeat && `${result.recognized_repeat} already present`,
-        result.quarantined && `${result.quarantined} quarantined`,
-      ].filter(Boolean).join(' · ');
-      setNotice(`${result.title} loaded into ${activeCase}. ${outcome}.`);
-      await load(activeCase);
-    } catch (e) {
-      setSampleError(e.message);
+      const result = await api(`/sample-datasets/${encodeURIComponent(sample.id)}/open`, { method: 'POST' });
+      if (sessionToken.current !== currentToken) return;
+      setNotice(`${sample.title} is ready to explore.`);
+      await changeCase(result.case_id);
+    } catch (error) {
+      if (sessionToken.current !== currentToken) return;
+      setNotice('');
+      setError(error.message);
     } finally {
-      setBusy(false);
+      if (sessionToken.current === currentToken) setBusy(false);
     }
   };
 
@@ -371,7 +366,7 @@ export default function App({ userSlot = null }) {
       setNotice(`Analysis complete. ${res.suspects.length} dossiers available for review.`);
       setShowTrainingStudio(false);
       await load(activeCase);
-      setTab('Dossiers');
+      openTab('Dossiers');
     } catch (e) {
       setError(e.message);
     } finally {
@@ -392,12 +387,13 @@ export default function App({ userSlot = null }) {
           text: rawText,
           title: rawTitle.trim() || 'FREE-TEXT-FIR',
           source_type: rawSourceType,
-          synthetic: Boolean(rawExampleId)
+          synthetic: rawIsSynthetic
         })
       });
       setNotice(`${res.summary.accepted_new} new evidence records · ${res.summary.recognized_repeat} repeats. Open Quality to inspect them.`);
       setRawText('');
       setRawExampleId(null);
+      setRawIsSynthetic(false);
       setImportDone(true);
       await load(activeCase);
     } catch (e) {
@@ -455,12 +451,12 @@ export default function App({ userSlot = null }) {
 
   const review = async (lead, state) => {
     const reason = window.prompt('Record your review rationale');
-    if (!reason) return;
+    if (!reason?.trim()) return;
     try {
       const decision = await api('/leads/' + lead.id + '/review?case=' + encodeURIComponent(activeCase), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ state, reason })
+        body: JSON.stringify({ state, reason: reason.trim() })
       });
       const applyDecision = item => item.id === lead.id
         ? { ...item, review_state: decision.state, review: decision } : item;
@@ -469,6 +465,7 @@ export default function App({ userSlot = null }) {
         leads: current.leads.map(applyDecision),
         suspects: current.suspects.map(dossier => ({ ...dossier, findings: (dossier.findings || []).map(applyDecision) })),
       } : current);
+      setSelected(current => current?.id === lead.id ? applyDecision(current) : current);
       setNotice('Review saved');
     } catch (e) {
       setError(e.message);
@@ -484,7 +481,7 @@ export default function App({ userSlot = null }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ state, reason })
     });
-    setListState(current => current.tab === 'Resolution' ? {
+    setListState(current => current?.tab === 'Resolution' && current.caseId === caseId && current.rows ? {
       ...current, rows: current.rows.map(item => item.id === c.id ? { ...item, state: saved.state, decision: saved } : item)
     } : current);
     setNotice('Resolution decision saved');
@@ -673,10 +670,8 @@ export default function App({ userSlot = null }) {
   };
 
   const isolateInGraph = s => {
-    setTab('Graph explorer');
-    setSearch(s.name);
-    const n = graph?.nodes?.find(n => n.id === s.id);
-    if (n) selectItem(n);
+    openTab('Graph explorer');
+    setGraphFocus({ id: s.id });
   };
 
   if (!me)
@@ -698,13 +693,8 @@ export default function App({ userSlot = null }) {
             {darkMode ? 'Light mode' : 'Dark mode'}
           </button>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-          <span className="badge" style={{ background: 'rgba(16,185,129,0.12)', color: 'var(--accent-emerald)', borderColor: 'rgba(16,185,129,0.3)' }}>
-            ● LEDGER ONLINE
-          </span>
-        </div>
         <div className="wordmark">
-          <span className="ws-brand"><CaseMark size={28} />VRITRA</span>
+          <span className="ws-brand"><BrandMark size={28} />VRITRA</span>
         </div>
         <p className="eyebrow">LOCAL EVIDENCE WORKSPACE</p>
         <h1>
@@ -762,7 +752,7 @@ export default function App({ userSlot = null }) {
 
   const activeStatus = casesList.find(c => c.case_id === activeCase) || {
     case_id: activeCase,
-    facts_count: graph?.nodes?.length || 0,
+    facts_count: 0,
     is_trained: analysis?.is_trained || false
   };
 
@@ -784,6 +774,8 @@ export default function App({ userSlot = null }) {
     [s.name, s.role, s.authoritative_id].join(' ').toLowerCase().includes(search.toLowerCase())
   );
 
+  const sampleCaseIds = new Set(samplePackages.map(sample => sample.case_id).filter(Boolean));
+
   const lockWorkspace = () => {
     localStorage.removeItem('maha_token');
     sessionToken.current = '';
@@ -796,6 +788,10 @@ export default function App({ userSlot = null }) {
     setAnalysis(null);
     setActiveCase('');
     setCasesList([]);
+    setListState(null);
+    setSearch('');
+    setGraphFocus(null);
+    setSamplePackages([]);
     setBusy(false);
     setError('');
     setNotice('');
@@ -804,6 +800,11 @@ export default function App({ userSlot = null }) {
     setStatementDividers('');
     setStatementCorrections({});
     setRawText('');
+    setRawExampleId(null);
+    setRawIsSynthetic(false);
+    setRawError('');
+    setImportDone(false);
+    setAuditQuery('');
     setCopilotQuery('');
     setCopilotResult(null);
   };
@@ -822,12 +823,13 @@ export default function App({ userSlot = null }) {
     { value: 'other', label: 'Other English text' },
   ];
   const pickRawExample = ex => {
-    if (rawExampleId === ex.id) { setRawExampleId(null); return; }
     setRawExampleId(ex.id);
+    setRawIsSynthetic(true);
     setRawSourceType(ex.docType);
     setRawTitle(ex.title);
     setRawText(ex.text);
     setRawError('');
+    setImportDone(false);
   };
 
   const findingTab = ['Connections', 'Flagged behavior'].includes(tab);
@@ -840,16 +842,16 @@ export default function App({ userSlot = null }) {
     ? 'Explore relationships. Review unusual activity. Keep every source within reach.'
     : tab === 'Dossiers'
     ? isTrained && !showTrainingStudio
-      ? 'Synthesized across judicial proceedings, financial layering cycles, prior FIR records, and telecom communications.'
+      ? 'Review the people named in this case and open the sources behind their recorded roles and findings.'
       : 'Import structured evidence and run case analysis.'
     : tab === 'Import records'
     ? 'Add source evidence from a file or paste case text for extraction.'
     : tab === 'Resolution'
     ? 'Decide whether mentions refer to the same person. Every saved decision is recorded with its reason.'
     : tab === 'Timeline'
-    ? 'When and where things happened in this case. Every event opens to its source.'
+    ? 'Review dated records and reported places. Open an event to see its source.'
     : tab === 'Quality'
-    ? 'What each import added, recognised as a repeat, or held back before it reached the network.'
+    ? 'Review what each import added, repeated, or quarantined.'
     : tab === 'Audit'
     ? 'Who did what, on which case, and when.'
     : 'Findings are for investigator review. A connection does not establish wrongdoing.';
@@ -860,7 +862,7 @@ export default function App({ userSlot = null }) {
       <WorkspaceBackdrop />
       <main className="workspace">
         <header className="ws-topbar">
-          <Link to="/" className="ws-brand" aria-label="VRITRA home"><CaseMark />VRITRA</Link>
+          <Link to="/" className="ws-brand" aria-label="VRITRA home"><BrandMark />VRITRA</Link>
           <nav className="ws-tabs" aria-label="Workspace sections">
             {WORKSPACE_TABS.map(name => (
               <button
@@ -868,10 +870,7 @@ export default function App({ userSlot = null }) {
                 type="button"
                 className={tab === name ? 'active' : ''}
                 aria-current={tab === name ? 'page' : undefined}
-                onClick={() => {
-                  setTab(name);
-                  setSearch('');
-                }}
+                onClick={() => openTab(name)}
               >
                 {name}
               </button>
@@ -905,16 +904,25 @@ export default function App({ userSlot = null }) {
               <select
                 className="ws-case-select"
                 value={activeCase}
-                onChange={e => changeCase(e.target.value)}
+                onChange={event => {
+                  const { value, selectedOptions } = event.target;
+                  const dataset = selectedOptions[0]?.dataset.sample;
+                  if (dataset) openSampleCase(samplePackages.find(sample => sample.id === dataset));
+                  else changeCase(value);
+                }}
                 aria-label="Active case"
-                disabled={!activeCase || busy}
+                disabled={busy || (!casesList.length && !samplePackages.length)}
               >
                 {!activeCase && <option value="">No cases assigned</option>}
-                {casesList.map(c => (
+                {casesList.filter(c => !sampleCaseIds.has(c.case_id)).map(c => (
                   <option key={c.case_id} value={c.case_id}>
                     {c.case_id} · {c.facts_count} facts
                   </option>
                 ))}
+                {samplePackages.length > 0 && <optgroup label="Sample cases">
+                  {samplePackages.map(sample => <option key={sample.id} value={sample.case_id || `sample:${sample.id}`}
+                    data-sample={sample.case_id ? undefined : sample.id}>{sample.title}</option>)}
+                </optgroup>}
               </select>
               <span className={`ws-status ${isTrained ? 'on' : ''}`}><i aria-hidden="true" />{caseStatus}</span>
               <Popover label="Case actions" className="ws-icon-btn" panelClass="ws-menu-left"
@@ -926,12 +934,9 @@ export default function App({ userSlot = null }) {
             </div>
             <p>{pageNote}</p>
           </div>
-          {findingTab && <FindingStats leads={leads} analysis={analysis} />}
+          {findingTab && <FindingStats leads={leads} analysis={analysis} behavior={tab === 'Flagged behavior'} />}
           <div className="ws-pagehead-actions">
-            <button type="button" className="ws-pill" onClick={openSamplePicker} disabled={!activeCase || busy}>
-              Sample datasets
-            </button>
-            <button type="button" className="ws-cta" onClick={() => setTab('Import records')} disabled={!activeCase || busy}>
+            <button type="button" className="ws-cta" onClick={() => openTab('Import records')} disabled={!activeCase || busy}>
               + Add evidence
             </button>
           </div>
@@ -944,8 +949,9 @@ export default function App({ userSlot = null }) {
           </div>
         )}
         {notice && (
-          <div role="status" className="notice" onClick={() => setNotice('')}>
-            {notice} ×
+          <div className="notice">
+            <span role="status">{notice}</span>
+            <button type="button" className="quiet" onClick={() => setNotice('')}>Dismiss notice</button>
           </div>
         )}
 
@@ -958,18 +964,15 @@ export default function App({ userSlot = null }) {
                   <strong>{caseStatus}</strong>
                   <p>{activeStatus.facts_count
                     ? 'Run case analysis to review connections and transaction patterns.'
-                    : 'Import records to build the case graph, or load a sample package.'}</p>
+                    : 'Import records to build the case graph.'}</p>
                 </div>
                 <div className="case-actions">
-                  {!activeStatus.facts_count && (
-                    <button className="quiet" onClick={openSamplePicker} disabled={!activeCase || busy}>Load sample</button>
-                  )}
                   <button className="btn-train-primary" onClick={() => {
                     if (activeStatus.facts_count) {
                       setShowTrainingStudio(true);
-                      setTab('Dossiers');
+                      openTab('Dossiers');
                     } else {
-                      setTab('Import records');
+                      openTab('Import records');
                     }
                   }}>{activeStatus.facts_count ? 'Open case analysis' : 'Import records'}</button>
                 </div>
@@ -979,7 +982,7 @@ export default function App({ userSlot = null }) {
             <section className="stats">
               {[
                 [casesList.length, 'Authorized cases', 'Across your workspace'],
-                [analysisReady ? suspects.length : null, 'Dossiers', activeCase ? (isTrained ? activeCase : 'Run analysis to open dossiers') : 'Select a case'],
+                [analysisReady && isTrained ? suspects.length : null, 'Dossiers', activeCase ? (isTrained ? activeCase : 'Run analysis to open dossiers') : 'Select a case'],
                 [analysisReady ? connections.length : null, 'Connection findings', activeCase && `${activeCase} · ${pendingCount(connections)} pending`],
                 [analysisReady ? behavior.length : null, 'Behaviour findings', activeCase && `${activeCase} · ${pendingCount(behavior)} pending`],
               ].map(([value, label, scope]) => (
@@ -998,7 +1001,7 @@ export default function App({ userSlot = null }) {
                     <p className="eyebrow">CONNECTED EVIDENCE</p>
                     <h2>The investigation network ({activeCase})</h2>
                   </div>
-                  <button className="quiet" onClick={() => setTab('Graph explorer')}>
+                  <button className="quiet" onClick={() => openTab('Graph explorer')}>
                     Explore ↗
                   </button>
                 </div>
@@ -1012,7 +1015,7 @@ export default function App({ userSlot = null }) {
                   <>
                     <p>People with source references in the selected case.</p>
                     {suspects.slice(0, 3).map(s => (
-                      <button className="mini-lead" key={s.id} onClick={() => { setTab('Dossiers'); selectItem(s); }}>
+                      <button className="mini-lead" key={s.id} onClick={() => { openTab('Dossiers'); selectItem(s); }}>
 
                         <div>
                           <strong>{s.title}: {s.name}</strong>
@@ -1021,7 +1024,7 @@ export default function App({ userSlot = null }) {
                         <b>→</b>
                       </button>
                     ))}
-                    <button className="quiet" style={{ marginTop: '12px', width: '100%' }} onClick={() => setTab('Dossiers')}>
+                    <button className="quiet" style={{ marginTop: '12px', width: '100%' }} onClick={() => openTab('Dossiers')}>
                       View all {suspects.length} person dossiers →
                     </button>
                   </>
@@ -1033,7 +1036,7 @@ export default function App({ userSlot = null }) {
                     <button
                       className="btn-train-primary"
                       style={{ width: '100%', marginTop: '8px', fontSize: '12px', padding: '12px' }}
-                      onClick={() => setTab('Dossiers')}
+                    onClick={() => openTab('Dossiers')} disabled={!activeCase}
                     >
                       Open case analysis
                     </button>
@@ -1061,8 +1064,7 @@ export default function App({ userSlot = null }) {
                   <h2>Import records</h2>
                   <p>Add FIRs, court documents, transactions, or call records to {activeCase || 'the selected case'}.</p>
                   <div className="case-actions">
-                    <button className="btn-train-primary" onClick={() => setTab('Import records')} disabled={!activeCase || busy}>Open Import records</button>
-                    <button className="quiet" onClick={openSamplePicker} disabled={!activeCase || isTraining || busy}>Load sample</button>
+                    <button className="btn-train-primary" onClick={() => openTab('Import records')} disabled={!activeCase || busy}>Open Import records</button>
                   </div>
                 </section>
                 <section className="panel dossier-step" aria-label="Run case analysis">
@@ -1098,6 +1100,7 @@ export default function App({ userSlot = null }) {
                         <article className="suspect-card" key={dossier.id}>
                           <h3>{dossier.name}</h3>
                           <p>{dossier.role || 'No explicit source role recorded'}</p>
+                          {dossier.authoritative_id && <p>Recorded identifier · {dossier.authoritative_id}</p>}
                           {['connection', 'flagged_behavior'].map(category => {
                             const findings = (dossier.findings || []).filter(finding => finding.category === category);
                             return findings.length > 0 && (
@@ -1120,7 +1123,8 @@ export default function App({ userSlot = null }) {
                     </section>
                   );
                 })}
-                {!filteredSuspects.length && <p className="empty">No person dossiers match this search.</p>}
+                {!filteredSuspects.length && <p className="empty">{search.trim()
+                  ? 'No person dossiers match this search.' : 'No people with source references are available in this case.'}</p>}
               </section>
             )}
           </>
@@ -1138,7 +1142,7 @@ export default function App({ userSlot = null }) {
             setSearch={setSearch}
             onReview={review}
             onOpen={selectItem}
-            onOpenGraph={() => setTab('Graph explorer')}
+            onOpenGraph={() => openTab('Graph explorer')}
           />
         )}
 
@@ -1152,11 +1156,16 @@ export default function App({ userSlot = null }) {
             search={search}
             setSearch={setSearch}
             setSelected={selectItem}
+            focusRequest={graphFocus}
             darkMode={darkMode}
           />
         )}
 
-        {tab === 'Resolution' && (
+        {['Resolution', 'Timeline', 'Quality', 'Audit'].includes(tab) && listLoading &&
+          <p role="status">Loading case records…</p>}
+        {currentList?.error && <p role="alert" className="error">{currentList.error}</p>}
+
+        {tab === 'Resolution' && !listLoading && !currentList?.error && (
           <ResolutionPage key={activeCase} caseId={activeCase} matches={list} onDecide={decideCandidate}
             onEvidence={selectItem} onSource={(id, label) => {
               selectItem({ label, reason: 'Candidate identity source', evidence_ids: [id] });
@@ -1164,7 +1173,7 @@ export default function App({ userSlot = null }) {
             }} />
         )}
 
-        {tab === 'Timeline' && (() => {
+        {tab === 'Timeline' && !listLoading && !currentList?.error && (() => {
           const openSource = (id, label) => {
             selectItem({ label, reason: 'Timeline source', evidence_ids: [id] });
             evidence(id);
@@ -1172,11 +1181,12 @@ export default function App({ userSlot = null }) {
           return (
             <LocationTimeline key={activeCase} events={list} caseId={activeCase} api={api} onEvent={selectItem}
               onEvidence={openSource} onChanged={() => load(activeCase)}>
-              {({ tools, timeline, openEvent, filtered }) => (
-                <TimelinePage caseId={activeCase} events={timeline} openEvent={openEvent} tools={tools} filtered={filtered}
+              {({ tools, timeline, openEvent, filtered, focusRequest, focusEvidence }) => (
+                <TimelinePage caseId={activeCase} events={timeline} openEvent={openEvent} tools={tools} filtered={filtered} focusRequest={focusRequest}
                   places={<DocumentPlaces key={'places-' + activeCase} caseId={activeCase} api={api} onSource={openSource}
+                    onTimeline={focusEvidence}
                     onChanged={() => load(activeCase)} people={(graph?.nodes || []).filter(item => item.type === 'Person')}
-                    darkMode={darkMode} onUpload={() => setTab('Import records')} />} />
+                    darkMode={darkMode} onUpload={() => openTab('Import records')} />} />
               )}
             </LocationTimeline>
           );
@@ -1186,12 +1196,15 @@ export default function App({ userSlot = null }) {
           <ImportPage caseId={activeCase} examples={rawExamples} exampleId={rawExampleId} onPickExample={pickRawExample}
             docTypes={RAW_DOC_TYPES} docType={rawSourceType} setDocType={setRawSourceType}
             title={rawTitle} setTitle={setRawTitle}
-            text={rawText} setText={value => { setRawText(value); setRawExampleId(null); setImportDone(false); }}
+            text={rawText} setText={value => {
+              setRawText(value); setRawExampleId(null); setImportDone(false);
+              if (!value.trim()) setRawIsSynthetic(false);
+            }} synthetic={rawIsSynthetic}
             onExtract={handleRawTextImport} busy={busy || !activeCase} extracting={rawExtracting} pasteError={rawError}
             stage={importDone || uploadFeedback?.status === 'success' ? 'done' : 'add'}
             recentImports={list.map(r => ({ id: r.id, name: r.summary.statement_name || r.id.slice(0, 8), records: r.summary.rows_seen,
               accepted: r.summary.accepted_new, quarantined: r.summary.quarantined, at: r.created }))}
-            onOpenQuality={() => setTab('Quality')}
+            onOpenQuality={() => openTab('Quality')}
             uploadPanel={
         <form ref={intakeForm} className="tw:grid tw:gap-4" onSubmit={upload}
           onChange={event => {
@@ -1420,12 +1433,12 @@ export default function App({ userSlot = null }) {
             } />
         )}
 
-        {tab === 'Quality' && (
+        {tab === 'Quality' && !listLoading && !currentList?.error && (
           <QualityPage
             rows={list.filter((r, index) => !r.summary.statement_settings || list.findIndex(prior => (
               prior.summary.statement_settings && prior.case_id === r.case_id && prior.source_id === r.source_id
             )) === index)}
-            onOpenAudit={batch => { setAuditQuery(batch.id); setTab('Audit'); }}
+            onOpenAudit={batch => { setAuditQuery(batch.id); openTab('Audit'); }}
             renderRecords={r => {
               const parts = [
                 r.summary.legal_mentions?.length > 0 && (
@@ -1479,7 +1492,7 @@ export default function App({ userSlot = null }) {
             }} />
         )}
 
-        {tab === 'Audit' && (
+        {tab === 'Audit' && !listLoading && !currentList?.error && (
           <AuditPage rows={list} caseId={activeCase} query={auditQuery} setQuery={setAuditQuery} />
         )}
 
@@ -1518,33 +1531,6 @@ export default function App({ userSlot = null }) {
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setShowNewCaseModal(false)}>Cancel</Button>
               <Button type="submit" disabled={busy}>Create case</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={showSamplePicker} onOpenChange={open => { if (!busy) setShowSamplePicker(open); }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Sample datasets</DialogTitle>
-            <DialogDescription>Load fictional court, incident, call, and transaction records into {activeCase}.</DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleLoadSample} className="tw:grid tw:gap-4">
-            <label className="tw:grid tw:gap-2">
-              Dataset
-              <select value={sampleDataset} onChange={event => setSampleDataset(event.target.value)}
-                disabled={!samplePackages.length || busy} required>
-                {!samplePackages.length && <option value="">{sampleError ? 'Datasets unavailable' : 'Loading datasets…'}</option>}
-                {samplePackages.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-              </select>
-            </label>
-            {activeStatus.evidence_count > 0 && <p>Select an empty case or create a new one to load a sample.</p>}
-            {sampleError && <p role="alert" className="error">{sampleError}</p>}
-            <DialogFooter>
-              <Button variant="outline" type="button" onClick={() => setShowSamplePicker(false)} disabled={busy}>Cancel</Button>
-              <Button type="submit" disabled={!activeCase || !sampleDataset || busy || activeStatus.evidence_count > 0}>
-                {busy ? 'Loading sample…' : 'Load into case'}
-              </Button>
             </DialogFooter>
           </form>
         </DialogContent>

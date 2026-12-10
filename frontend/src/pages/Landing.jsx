@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { clerkEnabled } from '../auth';
-import CaseMark from '../components/CaseMark';
+import BrandMark from '../components/BrandMark';
 import GraphStory from '../components/landing/GraphStory';
 import { ILLUSTRATION, RECORDS } from '../components/landing/illustration';
 import { cn } from '../lib/utils';
@@ -133,16 +133,16 @@ const ICONS = {
   log: <><path d="M5 4h14v16H5z" /><path d="M8 8h8M8 12h8M8 16h5" /></>
 };
 const FEATURES = [
-  ['source', 'Evidence on every finding', 'Each lead links to the exact record it came from. Leads without a traceable source are blocked, not shown.', 'Every evidence ID is looked up in the ledger before a finding is displayed.'],
+  ['source', 'Evidence on every finding', 'Each displayed finding links to its supporting records.', 'The server checks every source reference against the case ledger before displaying a finding.'],
   ['cases', 'Evidence-linked connections', 'Explore how the selected case connects people, accounts, phones, and places.', 'Open a relationship to see the records supporting it.'],
   ['loop', 'Money that loops', 'Find transfers that return to where they started within five hops, in time order and the same currency.', 'Each step must be later than the one before it. The full path and its rows are shown.'],
-  ['graph', 'Network structure', 'Centrality and communities show which entities connect groups in the case.', 'Review the underlying links to understand why an entity appears prominently.'],
-  ['lock', 'Case-scoped access', 'Each investigator sees only the cases they are cleared for. Results from other cases disappear with access.', 'Every request is checked against the token’s case list on the server.'],
-  ['log', 'Full audit trail', 'Imports, reviews and identity decisions are recorded with who made them and when.', 'Decisions are stored as events, so the history can be replayed or reversed.']
+  ['graph', 'Network structure', 'Centrality describes an entity’s position. Communities group entities based on the recorded relationships.', 'Review the underlying links to understand why an entity appears prominently.'],
+  ['lock', 'Case-scoped access', 'Case access follows the grants on the investigator’s workspace token.', 'The server checks case permissions before returning records.'],
+  ['log', 'Case activity history', 'Imports, reviews and identity decisions record who acted and when.', 'Open Audit to see case activity and filter by action or record ID.']
 ];
 
 const RULES = [
-  ['var(--lab-accent)', 'Every claim has a source', 'If a finding can’t be traced to a record, it isn’t shown.'],
+  ['var(--lab-accent)', 'Findings link to evidence', 'Open the supporting records to check a finding.'],
   ['var(--lab-violet)', 'People review, the system suggests', 'Name matches and leads wait for a human decision.'],
   ['var(--lab-accent)', 'Recorded roles stay visible', 'Open the source to see how an individual is described in the record.']
 ];
@@ -189,10 +189,12 @@ function Stepper() {
     let frame = 0;
     const update = () => {
       frame = 0;
-      const span = spacer.current.offsetHeight;
-      if (!span) return;
-      const top = parseFloat(getComputedStyle(stage.current).top);
-      const travelled = Math.max(0, Math.min(span, top - track.current.getBoundingClientRect().top));
+      const span = spacer.current?.offsetHeight;
+      const stageElement = stage.current;
+      const trackElement = track.current;
+      if (!span || !stageElement || !trackElement) return;
+      const top = parseFloat(getComputedStyle(stageElement).top);
+      const travelled = Math.max(0, Math.min(span, top - trackElement.getBoundingClientRect().top));
       const next = Math.round(travelled / span * (STEPS.length - 1));
       if (next === previous) return;
       previous = next;
@@ -286,7 +288,7 @@ export default function Landing() {
       <div aria-hidden="true" className="tw:pointer-events-none tw:absolute! tw:inset-0 tw:lp-dotgrid" />
 
       <header className="tw:fixed! tw:inset-x-0 tw:top-0 tw:z-30 tw:m-0 tw:box-border tw:grid tw:h-16 tw:w-full tw:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] tw:items-center tw:gap-2 tw:border-0 tw:border-b tw:border-line/60 tw:bg-night/85 tw:px-[max(12px,4vw)] tw:py-0 tw:shadow-none tw:backdrop-blur-md tw:max-md:grid-cols-[minmax(0,1fr)_auto]">
-        <Link to="/" className="tw:inline-flex tw:items-center tw:justify-self-start tw:gap-1.5 tw:font-display tw:text-lg tw:font-bold tw:tracking-[0.04em] tw:text-ink tw:max-sm:text-[15px]"><CaseMark size={24} />VRITRA</Link>
+        <Link to="/" className="tw:inline-flex tw:items-center tw:justify-self-start tw:gap-1.5 tw:font-display tw:text-lg tw:font-bold tw:tracking-[0.04em] tw:text-ink tw:max-sm:text-[15px]"><BrandMark size={24} />VRITRA</Link>
         <nav className="tw:flex tw:gap-6 tw:text-sm tw:text-ink-3 tw:max-md:hidden tw:[&_a]:text-inherit tw:[&_a]:transition-colors tw:[&_a:hover]:text-ink" aria-label="Sections">
           <a href="#how">How it works</a>
           <a href="#validation">Validation</a>
@@ -357,8 +359,8 @@ export default function Landing() {
         </div>
         <div className="tw:reveal tw:grid tw:gap-4 tw:sm:grid-cols-2">
           {[
-            ['IBM HI-Small', '5,078,345', 'bank transfers profiled'],
-            ['Elliptic', '203,769', 'Bitcoin transactions in the dataset'],
+            ['IBM HI-Small', '5,078,345', 'synthetic transfers profiled'],
+            ['Elliptic', '203,769', 'Bitcoin transactions in the benchmark dataset'],
           ].map(([name, count, label]) => (
             <h3 key={name} className={cn(H2, 'tw:grid tw:content-start tw:gap-2 tw:rounded-[18px] tw:border tw:border-gold/45 tw:bg-surface tw:p-[clamp(18px,3vw,28px)] tw:text-xl')}>
               {name}
@@ -368,6 +370,7 @@ export default function Landing() {
             </h3>
           ))}
         </div>
+        <p className="tw:text-sm tw:text-ink-2">These counts describe the datasets. The benchmarks evaluate transaction models separately from live case analysis.</p>
       </section>
 
       <section id="principles" className={SECTION}>
@@ -396,7 +399,7 @@ export default function Landing() {
       </section>
 
       <footer className="tw:mt-[72px] tw:flex tw:flex-wrap tw:justify-between tw:gap-3 tw:border-t tw:border-line tw:px-[max(16px,4vw)] tw:py-[26px] tw:text-[13px] tw:text-ink-4">
-        <span className="tw:inline-flex tw:items-center tw:gap-2"><CaseMark size={18} /> VRITRA evidence workspace</span>
+        <span className="tw:inline-flex tw:items-center tw:gap-2"><BrandMark size={18} /> VRITRA evidence workspace</span>
         <span className="tw:inline-flex tw:items-center tw:gap-2 tw:font-mono">FastAPI · React · three.js · SQLite ledger · Neo4j</span>
       </footer>
     </div>

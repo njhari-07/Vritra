@@ -3,7 +3,7 @@
 Run from the repository root. The tests create isolated temporary ledgers and generate their data at runtime.
 
 ```bash
-.venv/bin/python -m pytest -q tests/test_locations.py
+.venv/bin/python -m pytest -q backend/tests/test_locations.py
 npm --prefix frontend run build
 ```
 

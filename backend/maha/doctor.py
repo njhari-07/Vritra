@@ -12,6 +12,7 @@ import socket
 import urllib.request
 import json
 import shutil
+import subprocess
 from pathlib import Path
 from .store import Store
 
@@ -83,12 +84,20 @@ def diagnose_system(store_path: str = "data/private/runtime") -> dict:
     # 3. Docker Daemon Check
     docker_sock = Path(os.environ.get("DOCKER_HOST", "/var/run/docker.sock")).expanduser()
     home_docker_sock = Path.home() / ".docker/desktop/docker.sock"
-    docker_running = docker_sock.exists() or home_docker_sock.exists()
+    socket_detected = docker_sock.exists() or home_docker_sock.exists()
+    docker_running = False
+    if shutil.which('docker'):
+        try:
+            probe = subprocess.run(['docker', 'info', '--format', '{{.ServerVersion}}'],
+                                   capture_output=True, text=True, timeout=5, check=False)
+            docker_running = probe.returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            pass
 
     report["checks"]["docker"] = {
         "status": "PASS" if docker_running else "WARN",
-        "socket_detected": docker_running,
-        "message": "Docker socket reachable." if docker_running else "Docker Desktop/daemon socket not detected."
+        "socket_detected": socket_detected,
+        "message": "Docker daemon responding." if docker_running else "Docker daemon is unavailable; a socket file alone does not indicate readiness."
     }
     if not docker_running:
         report["recovery_actions"].append("Start Docker Desktop or dockerd if Neo4j containerized instance is needed.")
@@ -102,14 +111,17 @@ def diagnose_system(store_path: str = "data/private/runtime") -> dict:
         try:
             from .graph import NeoGraph
             neo = NeoGraph()
-            with neo.driver.session() as s:
-                nodes_res = s.run("MATCH (n:MAHA) RETURN count(n) as cnt").single()
-                edges_res = s.run("MATCH (:MAHA)-[r]->(:MAHA) RETURN count(r) as cnt").single()
-                node_cnt = nodes_res["cnt"] if nodes_res else 0
-                edge_cnt = edges_res["cnt"] if edges_res else 0
-            neo.close()
+            try:
+                with neo.driver.session() as s:
+                    nodes_res = s.run("MATCH (n:Maha:Entity) RETURN count(n) as cnt").single()
+                    edges_res = s.run("MATCH (:Maha:Entity)-[r]->(:Maha:Entity) RETURN count(r) as cnt").single()
+                    node_cnt = nodes_res["cnt"] if nodes_res else 0
+                    edge_cnt = edges_res["cnt"] if edges_res else 0
+                projection_revision = neo.revision()
+            finally:
+                neo.close()
 
-            is_synced = node_cnt > 0 and fact_count > 0
+            is_synced = projection_revision == store.graph_revision()
             report["checks"]["neo4j"] = {
                 "status": "PASS" if is_synced else "WARN",
                 "bolt_port_7687": "OPEN",
@@ -118,7 +130,7 @@ def diagnose_system(store_path: str = "data/private/runtime") -> dict:
                 "sync_state": "SYNCHRONIZED" if is_synced else "EMPTY_OR_UNSYNCED"
             }
             if not is_synced:
-                report["recovery_actions"].append("Graph database is empty or unpopulated. Run: .venv/bin/maha sync")
+                report["recovery_actions"].append("Graph projection is missing or behind the ledger revision. Run: .venv/bin/maha sync")
         except Exception as ex:
             report["checks"]["neo4j"] = {
                 "status": "DEGRADED",

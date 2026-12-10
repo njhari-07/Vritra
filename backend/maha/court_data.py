@@ -5,6 +5,7 @@ import csv
 import io
 import json
 from pathlib import Path
+from .project_paths import PROJECT_ROOT
 from .store import SAMPLE_EXCHANGE_ACTOR, Store
 from .ingestion import (
     IBM_HEADER, ibm_records, narrative_records, cdr_records, CDR_HEADER,
@@ -242,12 +243,9 @@ SAMPLE_PACKAGES = {
 }
 
 
-def seed_case_evidence(store, case_id, dataset='the_exchange'):
-    """Load the bundled fictional sources in one case transaction."""
-    if dataset in ('exchange', 'default'):
-        dataset = 'the_exchange'
+def sample_case_sources(case_id, dataset):
     title, relative_path = SAMPLE_PACKAGES[dataset]
-    folder = Path(__file__).resolve().parents[1] / 'data' / relative_path
+    folder = PROJECT_ROOT / 'data' / relative_path
     court = (folder / 'court_proceedings.json').read_bytes()
     history = (folder / 'crime_records.csv').read_bytes()
     calls = (folder / 'telecom_cdr.csv').read_bytes()
@@ -266,4 +264,12 @@ def seed_case_evidence(store, case_id, dataset='the_exchange'):
         ('financial-wires.csv', wires, 'financial-wires', list(ibm_records(wires))),
     ]
     actor = SAMPLE_EXCHANGE_ACTOR if dataset == 'the_exchange' else 'sample-novel-loader'
+    return title, sources, actor
+
+
+def seed_case_evidence(store, case_id, dataset='the_exchange'):
+    """Load the bundled fictional sources in one case transaction."""
+    if dataset in ('exchange', 'default'):
+        dataset = 'the_exchange'
+    title, sources, actor = sample_case_sources(case_id, dataset)
     return dataset, title, store.import_sample_package(case_id, sources, actor, dataset)

@@ -146,8 +146,8 @@ function StatementActions({ batch, api, onChanged, onOpenFlow }) {
   }
 
   return <>
-    <div className="statement-ledger-paging">
-      <Button type="button" size="sm" disabled={saving} onClick={onOpenFlow}>Open 3D money flow</Button>
+    <div className="statement-ledger-paging statement-batch-actions">
+      <Button type="button" className="statement-flow-launch" size="sm" disabled={saving} onClick={onOpenFlow}>Open 3D money flow <span aria-hidden="true">↗</span></Button>
       <Button type="button" variant="outline" size="sm" disabled={saving || renaming} onClick={() => setRenaming(true)}>Rename</Button>
       <Button type="button" variant="destructive" size="sm" disabled={saving} onClick={() => {
         if (window.confirm(`Delete “${name}” from ${batch.case_id}? This removes all saved transaction rows and recovered pages for this statement from the case. This action cannot be undone.`)) {

@@ -21,7 +21,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT))
+sys.path.insert(0, str(REPO_ROOT / 'backend'))
 
 from maha.store import Store
 from maha.ingestion import ibm_records, narrative_records, cdr_records, history_records

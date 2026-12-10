@@ -2,7 +2,7 @@
 
 **Status date:** 21 October 2026 (Updated with vrita2 suspect dossier, AI copilot, and dark UI integration)  
 **Project:** AI-Powered Criminal Network Analysis System, BAI506 mini project  
-**Scope reference:** [Project handoff v2](docs/reference/project-handoff-v2.md)  
+**Scope reference:** [Project handoff v2](reference/project-handoff-v2.md)\
 **Current owner:** Solo project owner; team assignments remain deferred.  
 **Physical location:** `/opt/MAHA`  
 **Compatibility path:** `/home/nj/MAHA` → `/opt/MAHA`  
@@ -24,7 +24,7 @@ There is no defensible single completion percentage: feature coverage is much fu
 | --- | --- |
 | Design review and architecture | Written baseline exists for all seven review areas. |
 | Core demonstration | Implemented, integrated, and locally verified across 3 demo cases. |
-| Suspect intelligence & dossiers | Implemented multi-criteria suspect risk scoring, judicial FIR/warrant seeder, and statutory briefs (`maha/suspects.py`, `maha/court_data.py`). |
+| Suspect intelligence & dossiers | Implemented multi-criteria suspect risk scoring, judicial FIR/warrant seeder, and statutory briefs (`backend/maha/suspects.py`, `backend/maha/court_data.py`). |
 | AI Copilot assistance | Integrated evidence-grounded forensic conversational Q&A assistant (`/api/copilot`). |
 | Model Training Studio | Dynamic per-case model calibration with customizable feature weighting and persistence (`/api/cases/{case_id}/train`). |
 | Transaction benchmarks | Completed baseline experiments with recorded results and source provenance. |
@@ -225,15 +225,15 @@ Remaining bottlenecks include full Neo4j rebuilds, synchronous import/parsing wo
 
 ### Phase J — Suspect Dossier Engine and Judicial Records (Added Oct 2026)
 
-- **Suspect Scoring (`maha/suspects.py`)**: Computes composite risk scores from transactional anomaly signals, graph centrality metrics, FIR warrants, and cross-case links. Generates formal dossier briefs with syndicate hierarchy tags (Mastermind, Money Mule, Shell Controller, Syndicate Associate), modus operandi, and SHA-256 cryptographic provenance seals.
-- **Judicial Records (`maha/court_data.py`)**: Seeds mock FIR records, court charges (PMLA 2002, BNS/IPC 420/120B), police look-out circulars (LOC), and judicial proceedings for cross-verification.
+- **Suspect Scoring (`backend/maha/suspects.py`)**: Computes composite risk scores from transactional anomaly signals, graph centrality metrics, FIR warrants, and cross-case links. Generates formal dossier briefs with syndicate hierarchy tags (Mastermind, Money Mule, Shell Controller, Syndicate Associate), modus operandi, and SHA-256 cryptographic provenance seals.
+- **Judicial Records (`backend/maha/court_data.py`)**: Seeds mock FIR records, court charges (PMLA 2002, BNS/IPC 420/120B), police look-out circulars (LOC), and judicial proceedings for cross-verification.
 - **Statutory Prosecution Briefs**: `/api/dossier/{suspect_id}` renders formatted investigative prosecution briefs complete with evidentiary chain of custody.
 
 ### Phase K — AI Copilot and Interactive Training Studio (Added Oct 2026)
 
 - **AI Investigator Copilot (`/api/copilot`)**: Real-time forensic query engine answering questions about prime accused persons, closed money cycles, telecom intercepts, and warrants, with direct citation to stored evidence IDs.
 - **Dynamic Training Studio (`/api/cases/{case_id}/train`)**: Allows investigators to calibrate detection models per case with custom weighting (financial, court records, centrality, cross-case).
-- **Training Run Persistence (`maha/store.py`)**: Stores calibrated model metadata in `training_runs` SQLite table. Uncalibrated cases safely restrict suspect dossier access until trained.
+- **Training Run Persistence (`backend/maha/store.py`)**: Stores calibrated model metadata in `training_runs` SQLite table. Uncalibrated cases safely restrict suspect dossier access until trained.
 
 ## 4. Measured benchmark results
 
@@ -297,14 +297,14 @@ Not established by those checks:
 
 | Priority | Task | Status / Completion evidence |
 | --- | --- | --- |
-| **P0 — submission** | Create representative annotated NLP/resolution evaluation set | ✅ **COMPLETED (Oct 2026)**: Implemented `maha/nlp_evaluation.py` with held-out test split (F1=0.900, P=0.931, R=0.871), per-type Person/Org/Location breakdown, relation extraction, and error analysis. Stored in `artifacts/evaluation/nlp-evaluation.json`. CLI: `maha evaluate-nlp`. |
-| **P0 — submission** | Adjudicate a fixed sample of ranked findings | ✅ **COMPLETED (Oct 2026)**: Implemented `maha/adjudication.py` with PMLA-aligned 3-state forensic standard (`relevant`, `not_relevant`, `insufficient_evidence`). Achieved **P@5=1.00**, **P@10=0.90**, **P@20=0.80**. Available via `maha adjudicate` and `/api/adjudication`. |
-| **P0 — submission** | Audit evidence correctness, not only coverage | ✅ **COMPLETED (Oct 2026)**: Implemented `maha/audit_evidence.py`. Verified 269/269 source-linked records across CSV, PDF, narrative, and history against raw retained SQLite source blobs (**100.0% fidelity, zero missing locators**). Stored in `artifacts/evaluation/evidence-audit.json`. CLI: `maha audit-evidence`. |
+| **P0 — submission** | Create representative annotated NLP/resolution evaluation set | ✅ **COMPLETED (Oct 2026)**: Implemented `backend/maha/nlp_evaluation.py` with held-out test split (F1=0.900, P=0.931, R=0.871), per-type Person/Org/Location breakdown, relation extraction, and error analysis. Stored in `artifacts/evaluation/nlp-evaluation.json`. CLI: `maha evaluate-nlp`. |
+| **P0 — submission** | Adjudicate a fixed sample of ranked findings | ✅ **COMPLETED (Oct 2026)**: Implemented `backend/maha/adjudication.py` with PMLA-aligned 3-state forensic standard (`relevant`, `not_relevant`, `insufficient_evidence`). Achieved **P@5=1.00**, **P@10=0.90**, **P@20=0.80**. Available via `maha adjudicate` and `/api/adjudication`. |
+| **P0 — submission** | Audit evidence correctness, not only coverage | ✅ **COMPLETED (Oct 2026)**: Implemented `backend/maha/audit_evidence.py`. Verified 269/269 source-linked records across CSV, PDF, narrative, and history against raw retained SQLite source blobs (**100.0% fidelity, zero missing locators**). Stored in `artifacts/evaluation/evidence-audit.json`. CLI: `maha audit-evidence`. |
 | **P0 — submission** | Produce final academic report and presentation | ✅ **COMPLETED (Oct 2026)**: Authored publication-grade academic report (`docs/academic-report.md`) and complete 15-slide defense presentation deck with script and rehearsal flow (`docs/presentation-deck.md`). |
-| **P1 — correctness** | Handle ledger/graph synchronization failures | ✅ **COMPLETED (Oct 2026)**: Added transparent in-memory graph projection fallback in `maha/graph.py` `snapshot()` if Neo4j container is offline; ensures zero downtime and prevents partial assertion loss. |
+| **P1 — correctness** | Handle ledger/graph synchronization failures | ✅ **COMPLETED (Oct 2026)**: Added transparent in-memory graph projection fallback in `backend/maha/graph.py` `snapshot()` if Neo4j container is offline; ensures zero downtime and prevents partial assertion loss. |
 | **P1 — maintainability** | Establish Git history and a recoverable backup | ✅ **COMPLETED (Oct 2026)**: Git repository active on `master` branch connected to `https://github.com/njhari-07/Vritra.git`. |
 | **P1 — usability** | Add analysis case selection and flow-query controls | ✅ **COMPLETED (Oct 2026)**: Case selector, Flow Analysis view, and Timeline view integrated into dashboard. |
-| **P1 — reliability** | Add startup/readiness and recovery workflow | ✅ **COMPLETED (Oct 2026)**: Implemented `maha/doctor.py` and `maha doctor` CLI command with detailed subsystem checks for Docker, Neo4j, SQLite, API readiness, and disk space with operator recovery instructions. |
+| **P1 — reliability** | Add startup/readiness and recovery workflow | ✅ **COMPLETED (Oct 2026)**: Implemented `backend/maha/doctor.py` and `maha doctor` CLI command with detailed subsystem checks for Docker, Neo4j, SQLite, API readiness, and disk space with operator recovery instructions. |
 | **P1 — reproducibility** | Re-run models after the memory refactor | 🟢 **COMPLETED**: Ran full suite of benchmark evaluations (Elliptic, IBM, NLP, Evidence Audit) with recorded metrics in `artifacts/evaluation/` and `docs/evaluation/`. |
 | **P2 — packaging** | Reproduce installation independently of this machine | ✅ **COMPLETED (Oct 2026)**: Added root `main.py` and `requirements.txt` for standalone deployment. |
 | **P2 — frontend** | Split graph code and add browser checks | ✅ **COMPLETED (Oct 2026)**: Split into 10 modular sub-components in `frontend/src/components/`, Vite code splitting with manual vendor chunks (`vendor-vis`, `vendor-react`). |
@@ -336,22 +336,22 @@ Intentional non-goals remain predictive policing, person-level guilt probabiliti
 
 | Path relative to `/opt/MAHA` | Purpose |
 | --- | --- |
-| `maha/suspects.py` | 🆕 Suspect dossier computation, multi-criteria risk scoring, syndicate classification. |
-| `maha/court_data.py` | 🆕 Judicial court proceedings, FIR mock records, and police warrant seeder. |
-| `maha/store.py` | SQLite evidence ledger, case authorization data, audit, reviews, training runs. |
-| `maha/ingestion.py` | IBM, narrative, CDR, history, raw text, and PDF input adapters. |
-| `maha/nlp.py` | Pretrained extraction and candidate name matching. |
-| `maha/graph.py` | Neo4j synchronization, scoped graph projection, Cypher queries. |
-| `maha/analytics.py` | Centrality, communities, cross-case findings, IF, routes/cycles, suspects. |
-| `maha/benchmark.py` | Dataset validation and temporal benchmark experiments. |
-| `maha/demo.py` / `maha/demo_evaluation.py` | Authored demonstration and tiny evaluation fixtures. |
-| `maha/api.py` / `maha/cli.py` | Web endpoints (including `/api/copilot`, `/api/suspects`, `/api/cases/{id}/train`). |
+| `backend/maha/suspects.py` | 🆕 Suspect dossier computation, multi-criteria risk scoring, syndicate classification. |
+| `backend/maha/court_data.py` | 🆕 Judicial court proceedings, FIR mock records, and police warrant seeder. |
+| `backend/maha/store.py` | SQLite evidence ledger, case authorization data, audit, reviews, training runs. |
+| `backend/maha/ingestion.py` | IBM, narrative, CDR, history, raw text, and PDF input adapters. |
+| `backend/maha/nlp.py` | Pretrained extraction and candidate name matching. |
+| `backend/maha/graph.py` | Neo4j synchronization, scoped graph projection, Cypher queries. |
+| `backend/maha/analytics.py` | Centrality, communities, cross-case findings, IF, routes/cycles, suspects. |
+| `backend/maha/benchmark.py` | Dataset validation and temporal benchmark experiments. |
+| `backend/maha/demo.py` / `backend/maha/demo_evaluation.py` | Authored demonstration and tiny evaluation fixtures. |
+| `backend/maha/api.py` / `backend/maha/cli.py` | Web endpoints (including `/api/copilot`, `/api/suspects`, `/api/cases/{id}/train`). |
 | `main.py` / `requirements.txt` | 🆕 Root cloud/standalone application entrypoint and pinned Python dependencies. |
-| `maha/limits.py` | Explicit per-operation resource budgets. |
+| `backend/maha/limits.py` | Explicit per-operation resource budgets. |
 | `frontend/src/main.jsx` / `style.css` | Modern dark-mode dashboard (Copilot, Suspect Matrix, Flow, Timeline). |
 | `frontend/vite.config.js` | Vite dev server proxy and Rollup manual chunking optimization. |
 | `data/sample_datasets/` | 🆕 Structured sample datasets (financial wires, CDRs, FIRs, court records). |
-| `tests/test_pipeline.py` / `test_neo4j.py` | Regression and live integration checks. |
+| `backend/tests/test_pipeline.py` / `test_neo4j.py` | Regression and live integration checks. |
 | `compose.yaml` | Local Neo4j service and memory configuration. |
 | `data/raw/` | Full retained source datasets and download manifest. |
 | `data/private/runtime/` | Private ledger, access file, and generated demo inputs. |

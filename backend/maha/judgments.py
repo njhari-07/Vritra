@@ -4,6 +4,7 @@ from pathlib import Path
 import os
 
 from .limits import ResourceLimitError
+from .project_paths import PROJECT_ROOT
 
 
 @lru_cache(maxsize=1)
@@ -18,7 +19,7 @@ def judgment_records(content):
         raise ValueError('Provide a nonempty UTF-8 judgment text file')
     if len(text) > 100_000:
         raise ResourceLimitError('Judgment text exceeds 100,000 characters')
-    models = Path(__file__).resolve().parents[1] / 'data/private/models'
+    models = PROJECT_ROOT / 'data/private/models'
     default_path = models / 'en_legal_ner_sm-3.2.0-spacy-3.8.16'
     if not default_path.is_dir():
         default_path = models / 'en_legal_ner_sm-3.2.0'

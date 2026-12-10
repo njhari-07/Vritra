@@ -7,9 +7,9 @@ import { IntakeIcon } from '../RecordIntakeModes';
 const MAX = 50000;
 
 export default function ImportPage({ caseId, examples, exampleId, onPickExample, docTypes, docType, setDocType,
-  title, setTitle, text, setText, onExtract, busy, extracting, pasteError, stage, uploadPanel, recentImports, onOpenQuality }) {
+  title, setTitle, text, setText, synthetic, onExtract, busy, extracting, pasteError, stage, uploadPanel, recentImports, onOpenQuality }) {
   const [mode, setMode] = useState('paste');
-  const canGo = !busy && text.trim().length > 0 && title.trim().length > 0;
+  const canGo = !busy && text.trim().length >= 10 && title.trim().length > 0;
   const step = stage === 'done' ? 3 : extracting ? 2 : 1;
   const tabs = [['paste', 'Paste text', 'text'], ['upload', 'Upload file', 'upload']];
 
@@ -72,9 +72,9 @@ export default function ImportPage({ caseId, examples, exampleId, onPickExample,
                   <span className="vw-mono vw-muted" style={{ fontSize: 11 }} aria-live="polite">{text.length.toLocaleString('en-IN')} / {MAX.toLocaleString('en-IN')} characters</span>
                 </div>
                 <textarea id="import-case-text" className="vw-textarea" value={text} maxLength={MAX} onChange={e => setText(e.target.value)}
-                  placeholder="Paste an FIR, judgment, or other case text here…" />
+                  placeholder="Paste 10–50,000 characters from an English FIR, Indian court judgment, or case notes…" />
                 <div className={`vw-meter${text.length >= MAX ? ' vw-meter--full' : ''}`}><span style={{ width: `${(text.length / MAX) * 100}%` }} /></div>
-                {exampleId && <span className="vw-muted">Example text is fictional and is saved as synthetic input.</span>}
+                {synthetic && <span className="vw-muted">This example and any edits to it are saved as fictional data. Clear the text before starting a new entry.</span>}
               </div>
             </div>
             <div className="vw-panel__foot">

@@ -15,13 +15,15 @@ test = ["pytest>=8", "httpx>=0.28", "xlwt>=1.3,<2"]
 maha = "maha.cli:main"
 
 [tool.setuptools.packages.find]
+where = ["backend"]
 include = ["maha*"]
 
 [tool.setuptools.package-data]
 maha = ["india_places.json"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["backend/tests"]
+pythonpath = ["backend"]
 
 [tool.vercel]
-entrypoint = "maha.api:app"
+entrypoint = "main:app"

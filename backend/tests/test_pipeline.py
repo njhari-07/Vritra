@@ -39,6 +39,21 @@ def test_positional_accounts_leading_zero_and_decimal(store):
     assert {e['type'] for e in g['edges']}=={'SENT_FROM','SENT_TO','TRANSACTED_WITH'}
 
 
+def test_timeline_exposes_recorded_transaction_amount_and_currency(store):
+    from maha.api import create_app
+
+    ingest(store, [row(paid='0.10')])
+    headers = {'Authorization': 'Bearer ' + store.create_user('reviewer', ['C1'])}
+    with TestClient(create_app(store)) as client:
+        response = client.get('/api/timeline?case=C1', headers=headers)
+    assert response.status_code == 200
+    event, = response.json()
+    assert event['kind'] == 'transaction'
+    assert event['amount'] == '0.10'
+    assert event['currency'] == 'USD'
+    assert len(event['evidence_ids']) == 1
+
+
 def test_access_file_cannot_restore_stale_tokens(store):
     old = store.create_user('reviewer', ['C1'])
     removed = store.create_user('removed', ['C2'])
@@ -113,6 +128,33 @@ def test_novel_sample_picker_loads_each_package_with_case_scope(store, monkeypat
         blocked = client.post('/api/cases/LIMIT/load-sample', headers=headers, params={'dataset': novels[0]})
         assert blocked.status_code == 413
         assert not store.history('imports', ['LIMIT'])
+
+
+def test_open_sample_creates_an_isolated_case_once(store, monkeypatch):
+    from maha.api import create_app
+
+    headers = {'Authorization': 'Bearer ' + store.create_user('reviewer', ['PRIVATE'])}
+    other = {'Authorization': 'Bearer ' + store.create_user('other', [])}
+    ingest(store, [row()], 'PRIVATE')
+    url = '/api/sample-datasets/valley_of_fear/open'
+    with TestClient(create_app(store)) as client:
+        with monkeypatch.context() as limited:
+            limited.setenv('MAHA_MAX_GRAPH_NODES', '1')
+            assert client.post(url, headers=headers).status_code == 413
+        assert [case['case_id'] for case in client.get('/api/cases', headers=headers).json()] == ['PRIVATE']
+
+        opened = client.post(url, headers=headers)
+        assert opened.status_code == 200, opened.text
+        case_id = opened.json()['case_id']
+        assert case_id != 'PRIVATE'
+        assert len(store.history('imports', [case_id])) == 4
+        assert len(store.history('imports', ['PRIVATE'])) == 1
+        assert client.post(url, headers=headers).json() == {'case_id': case_id}
+        assert len(store.history('imports', [case_id])) == 4
+        assert client.get('/api/graph', headers=other, params={'case': case_id}).status_code == 404
+        catalog = client.get('/api/sample-datasets', headers=headers).json()
+        assert next(item for item in catalog if item['id'] == 'valley_of_fear')['case_id'] == case_id
+        assert all(item['case_id'] is None for item in client.get('/api/sample-datasets', headers=other).json())
 
 
 def test_duplicate_values_retained_repeat_import_idempotent(store):

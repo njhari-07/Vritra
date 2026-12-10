@@ -68,13 +68,14 @@ const patternLabels = {
   scatter_gather: 'Split and recombine',
 };
 const money = (v, cur) => {
+  if (v == null || v === '') return 'Amount unavailable';
   const n = Number(v);
   if (!Number.isFinite(n)) return '—';
   return new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + (cur ? ' ' + cur : '');
 };
 const hh = h => (h == null ? '—' : String(h).padStart(2, '0') + ':00 UTC');
 const ref = l => 'F-' + l.id.slice(0, 6).toUpperCase();
-const scopeLabel = s => (s ? s.replace(':', ' · ') : '');
+const scopeLabel = s => s?.split(':').map(part => part === 'date-only' ? 'date only' : part).join(' · ') || '';
 
 const Pill = ({ className, children }) => (
   <span className={cn('tw:inline-flex tw:items-center tw:gap-1.5 tw:rounded-full tw:px-2.5 tw:py-1 tw:font-mono tw:text-[11px] tw:tracking-[0.04em] tw:whitespace-nowrap', className)}>{children}</span>
@@ -102,21 +103,21 @@ function IsolationBody({ l, ctx }) {
   const sizeNote = amounts.length > 1 && n === Math.max(...amounts) ? 'Largest flagged in this set'
     : amounts.length > 1 && n === Math.min(...amounts) ? 'Smallest flagged in this set' : null;
   return (
-    <div className="tw:grid tw:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] tw:items-end tw:gap-x-7 tw:gap-y-4 tw:max-sm:grid-cols-1">
+    <div className="fr-anomaly">
       <div className="tw:grid tw:min-w-0 tw:gap-1">
         <span className="tw:text-xs tw:text-muted-foreground">Transaction amount</span>
         <span className="tw:flex tw:flex-wrap tw:items-baseline tw:gap-2">
-          <strong className="tw:font-display tw:text-[28px] tw:leading-tight tw:font-bold tw:tracking-[-0.02em] tw:text-foreground tw:tabular-nums">{money(amount)}</strong>
+          <strong className="fr-anomaly-amount">{money(amount)}</strong>
           <span className="tw:font-mono tw:text-[13px] tw:text-muted-foreground">{cur}</span>
         </span>
         <span className="tw:text-[13px] tw:text-muted-foreground">
           {formatCaseTime(a.event_time, a.time_basis)}{a.payment_format ? ` · ${a.payment_format}` : ''}
         </span>
       </div>
-      <div className="tw:grid tw:gap-2">
-        <div className="tw:flex tw:justify-between tw:gap-2 tw:text-xs">
-          <span className="tw:whitespace-nowrap tw:text-muted-foreground">Unusual in this set</span>
-          <span className="tw:font-mono tw:whitespace-nowrap tw:text-review">{l.behavior_score?.toFixed(2)} · #{ctx.rank} of {g.items.length} shown</span>
+      <div className="fr-anomaly-score">
+        <div className="fr-anomaly-score-head">
+          <span>Unusual in this set</span>
+          <span className="fr-anomaly-rank">{l.behavior_score?.toFixed(2)} · #{ctx.rank} of {g.items.length} shown</span>
         </div>
         <Bar pct={(l.behavior_score ?? 0) * 100} className="tw:bg-review" />
         <div className="tw:flex tw:flex-wrap tw:gap-1.5">
@@ -185,7 +186,7 @@ function PatternBody({ l, ctx }) {
       <ul className="tw:m-0 tw:grid tw:list-none tw:gap-2 tw:p-0">
         {transfers.map(transfer => <li key={transfer.id} className="tw:flex tw:flex-wrap tw:justify-between tw:gap-2 tw:rounded-lg tw:border tw:border-border tw:bg-background tw:px-3 tw:py-2">
           <span>{ctx.node(transfer.source)?.label || transfer.source} → {ctx.node(transfer.target)?.label || transfer.target}</span>
-          <span className="tw:text-sm tw:text-muted-foreground">{money(transfer.attrs.amount_paid, transfer.attrs.payment_currency)} · {formatCaseTime(transfer.attrs.event_time)}</span>
+          <span className="tw:text-sm tw:text-muted-foreground">{money(transfer.attrs.amount_paid, transfer.attrs.payment_currency)} · {formatCaseTime(transfer.attrs.event_time, transfer.attrs.time_basis)}</span>
         </li>)}
       </ul>
     </div>
@@ -235,10 +236,11 @@ function details(l, kind, ctx) {
 
 /* ---------- header stats (shown in the workspace page header) ---------- */
 
-export function FindingStats({ leads, analysis }) {
+export function FindingStats({ leads, analysis, behavior }) {
   const reviewed = leads.filter(l => (l.review_state || 'pending') !== 'pending').length;
   const total = leads.length;
   const coverage = analysis?.traceability_coverage;
+  const blocked = analysis?.blocked_untraceable;
   const pct = total ? reviewed / total : 0;
   const R = 15, C = 2 * Math.PI * R;
   return (
@@ -252,11 +254,11 @@ export function FindingStats({ leads, analysis }) {
       </div>
       <div className="fr-stat">
         <dd className="fr-signal"><b>{coverage != null ? `${Math.round(coverage * 100)}%` : '—'}</b></dd>
-        <dt>Traceable to a source</dt>
+        <dt>Case findings with source references{blocked > 0 ? ` · ${blocked} blocked` : ''}</dt>
       </div>
       <div className="fr-stat">
-        <dd><b className="fr-stat-words">Descriptive, in-sample</b></dd>
-        <dt>Not a probability, not about guilt</dt>
+        <dd><b className="fr-stat-words">{behavior ? 'Transaction patterns' : 'Network structure'}</b></dd>
+        <dt>{behavior ? 'Anomaly scores compare records within a fitted group' : 'Based on the relationships in this case graph'}</dt>
       </div>
     </dl>
   );
@@ -266,12 +268,19 @@ export function FindingStats({ leads, analysis }) {
 
 const RANKED_BY = { centrality: 'PageRank', isolation_forest: 'unusualness score', fund_flow: 'route length', fund_pattern: 'matched rows', cross_case: 'cases' };
 
+function rankValue(finding, kind) {
+  if (kind === 'centrality') return finding.structural_context?.pagerank ?? 0;
+  if (kind === 'isolation_forest') return finding.behavior_score ?? 0;
+  if (kind === 'cross_case') return finding.case_count ?? finding.case_ids?.length ?? 0;
+  return finding.transaction_ids?.length ?? 0;
+}
+
 function metricOf(l, kind) {
   if (kind === 'centrality') return `PR ${(l.structural_context?.pagerank ?? 0).toFixed(3)}`;
   if (kind === 'isolation_forest') return `SCORE ${(l.behavior_score ?? 0).toFixed(2)}`;
   if (kind === 'fund_flow') return `${l.transaction_ids?.length ?? 0} HOPS`;
   if (kind === 'fund_pattern') return `${l.transaction_ids?.length ?? 0} ROWS`;
-  return `${l.case_ids?.length ?? 0} CASES`;
+  return `${rankValue(l, kind)} CASES`;
 }
 
 function subOf(l, node) {
@@ -399,7 +408,7 @@ export default function FindingsReview({ leads, graph, analysis, tabLabel, searc
     });
     const order = ['centrality', 'fund_flow', 'fund_pattern', 'cross_case', 'isolation_forest'];
     return [...map.values()]
-      .map(g => ({ ...g, items: [...g.items].sort((a, b) => (b.behavior_score ?? b.structural_context?.pagerank ?? 0) - (a.behavior_score ?? a.structural_context?.pagerank ?? 0)) }))
+      .map(g => ({ ...g, items: [...g.items].sort((a, b) => rankValue(b, g.kind) - rankValue(a, g.kind) || a.id.localeCompare(b.id)) }))
       .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || b.items.length - a.items.length);
   }, [visible]);
 
@@ -434,7 +443,9 @@ export default function FindingsReview({ leads, graph, analysis, tabLabel, searc
             <span>{(group.features?.includes('hour_utc') ?? true) ? 'Amount + UTC hour' : 'Amount only'}
               {group.status === 'insufficient_records' ? ` · needs ${group.min_records ?? 8} rows` : ` · ${group.ranked ?? Math.min(group.count, 5)} ranked for review`}</span>
           </li>)}
-        </ul> : <p className="tw:m-0 tw:text-sm tw:text-muted-foreground">No eligible payments in this case graph. Statements saved for evidence review can be opened in Quality.</p>}
+        </ul> : <p className="tw:m-0 tw:text-sm tw:text-muted-foreground">{analysis
+          ? 'No eligible payments in this case graph. Saved statements can be opened in Quality.'
+          : 'Transaction group results are unavailable.'}</p>}
       </section>}
       {tabLabel === 'Flagged behaviour' && (analysis?.fund_flow_truncated || analysis?.fund_patterns_truncated) &&
         <p role="status" className="tw:m-0 tw:text-sm tw:text-muted-foreground">A fund-flow search reached its result or scan limit. More routes may exist.</p>}
@@ -481,7 +492,7 @@ export default function FindingsReview({ leads, graph, analysis, tabLabel, searc
           ? <FindingDetail key={current.l.id} l={current.l} kind={current.g.kind} ctx={ctxFor(current.g)} onReview={onReview} onOpen={onOpen} />
           : <aside className="fr-panel fr-detail"><p className="fr-empty">Select a finding to review it.</p></aside>}
       </div>
-      <p className="fr-foot">Synthetic demonstration data · Decision support, never a verdict</p>
+      {current?.l.synthetic && <p className="fr-foot">The selected finding uses synthetic data.</p>}
     </section>
   );
 }

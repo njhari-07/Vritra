@@ -3,7 +3,6 @@ from hashlib import sha256
 from io import BytesIO
 import json
 from math import cos, radians, sin
-from pathlib import Path
 import shutil
 
 from fastapi.testclient import TestClient
@@ -20,6 +19,7 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Table
 
 from maha.api import create_app
+from maha.project_paths import PROJECT_ROOT
 from maha.statements import balance_verified_rows, select_row_layout, statement_preview, statement_records
 from maha.store import Store
 
@@ -432,7 +432,7 @@ def test_manual_columns_preview_import_and_replay_unknown_headers(source_format,
         if source_format == 'pdf':
             content, password = pdf, PASSWORD
         else:
-            bundled = Path(__file__).resolve().parents[1] / 'data/private/ocr-runtime/usr/bin/tesseract'
+            bundled = PROJECT_ROOT / 'data/private/ocr-runtime/usr/bin/tesseract'
             if not shutil.which('tesseract') and not bundled.is_file():
                 pytest.skip('Local Tesseract runtime unavailable')
             stream = BytesIO()
@@ -956,7 +956,7 @@ def test_recovers_seven_column_layout_from_balances_when_headings_are_unusable(s
         workbook.save(stream)
         content = stream.getvalue()
     if source_format == 'png':
-        bundled = Path(__file__).resolve().parents[1] / 'data/private/ocr-runtime/usr/bin/tesseract'
+        bundled = PROJECT_ROOT / 'data/private/ocr-runtime/usr/bin/tesseract'
         if not shutil.which('tesseract') and not bundled.is_file():
             pytest.skip('Local Tesseract runtime unavailable')
         stream = BytesIO()
@@ -1136,7 +1136,7 @@ def test_continuation_pages_reuse_confirmed_layout_for_ranges(source_format, tmp
     source = origin.getvalue()
     password = PASSWORD
     if source_format != 'pdf':
-        bundled = Path(__file__).resolve().parents[1] / 'data/private/ocr-runtime/usr/bin/tesseract'
+        bundled = PROJECT_ROOT / 'data/private/ocr-runtime/usr/bin/tesseract'
         if not shutil.which('tesseract') and not bundled.is_file():
             pytest.skip('Local Tesseract runtime unavailable')
         with pdfplumber.open(BytesIO(source), password=PASSWORD) as document:
@@ -1185,7 +1185,7 @@ def test_continuation_pages_reuse_confirmed_layout_for_ranges(source_format, tmp
     ('tiff', 0, 0), ('jpeg', 0, 3.5), ('jpeg', 270, -4),
 ])
 def test_scanned_statement_recovers_ruled_multiline_rows(scan_format, turn, tilt, tmp_path, monkeypatch):
-    bundled_ocr = Path(__file__).resolve().parents[1] / 'data/private/ocr-runtime/usr/bin/tesseract'
+    bundled_ocr = PROJECT_ROOT / 'data/private/ocr-runtime/usr/bin/tesseract'
     if not shutil.which('tesseract') and not bundled_ocr.is_file():
         pytest.skip('Local Tesseract runtime unavailable')
     table = [
@@ -1278,7 +1278,7 @@ def test_scanned_statement_recovers_ruled_multiline_rows(scan_format, turn, tilt
 
 @pytest.mark.parametrize('has_date_anchor', [True, False])
 def test_encrypted_pdf_with_image_headings_keeps_transaction_values_from_original_text(tmp_path, monkeypatch, has_date_anchor):
-    bundled_ocr = Path(__file__).resolve().parents[1] / 'data/private/ocr-runtime/usr/bin/tesseract'
+    bundled_ocr = PROJECT_ROOT / 'data/private/ocr-runtime/usr/bin/tesseract'
     if not shutil.which('tesseract') and not bundled_ocr.is_file():
         pytest.skip('Local Tesseract runtime unavailable')
     monkeypatch.delenv('NEO4J_URI', raising=False)

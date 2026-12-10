@@ -1,0 +1,212 @@
+[
+  {
+    "split": "dev",
+    "region": "Karnataka",
+    "kind": "neighbourhood",
+    "target": "Koramangala",
+    "text": "Place of occurrence: [[Koramangala, Bengaluru, Karnataka]]."
+  },
+  {
+    "split": "dev",
+    "region": "Karnataka",
+    "kind": "road",
+    "target": "Bengaluru",
+    "text": "Incident site - [[MG Road, Bangalore, Karnataka]]."
+  },
+  {
+    "split": "dev",
+    "region": "Karnataka",
+    "kind": "site",
+    "target": "Kempegowda International Airport",
+    "text": "Example Witness was seen at [[Kempegowda International Airport]] on 2001-05-17."
+  },
+  {
+    "split": "dev",
+    "region": "Delhi",
+    "kind": "neighbourhood",
+    "target": "Dwarka",
+    "text": "Address: [[Dwarka, South West Delhi, Delhi]]."
+  },
+  {
+    "split": "dev",
+    "region": "Delhi",
+    "kind": "negative",
+    "target": null,
+    "text": "Delhi Traders Private Limited received the document."
+  },
+  {
+    "split": "dev",
+    "region": "Punjab",
+    "kind": "city",
+    "target": "Amritsar",
+    "text": "Scene of offence: [[Amritsar, Punjab]]."
+  },
+  {
+    "split": "dev",
+    "region": "Punjab",
+    "kind": "negative",
+    "target": null,
+    "text": "Reference no. 143001 is printed on the cover."
+  },
+  {
+    "split": "dev",
+    "region": "West Bengal",
+    "kind": "city",
+    "target": "Kolkata",
+    "text": "Police reached [[Calcutta]] at dawn."
+  },
+  {
+    "split": "dev",
+    "region": "West Bengal",
+    "kind": "road",
+    "target": "Kolkata",
+    "text": "Address of premises: [[Park Street, Kolkata, West Bengal, PIN 700016]]."
+  },
+  {
+    "split": "dev",
+    "region": "Maharashtra",
+    "kind": "city",
+    "target": "Pune",
+    "text": "The witness arrived near [[Pune]]."
+  },
+  {
+    "split": "dev",
+    "region": "Maharashtra",
+    "kind": "negative",
+    "target": null,
+    "text": "Pune Textiles Ltd issued the invoice."
+  },
+  {
+    "split": "dev",
+    "region": "Odisha",
+    "kind": "city",
+    "target": "Cuttack",
+    "text": "Incident occurred in [[Cuttack, Odisha]] on 2001-05-18."
+  },
+  {
+    "split": "dev",
+    "region": "Assam",
+    "kind": "city",
+    "target": "Guwahati",
+    "text": "Site of incident: [[Guwahati, Assam]]."
+  },
+  {
+    "split": "dev",
+    "region": "Kerala",
+    "kind": "city",
+    "target": "Alappuzha",
+    "text": "Reported address: [[Alleppey, Kerala]]."
+  },
+  {
+    "split": "test",
+    "region": "Bihar",
+    "kind": "village",
+    "target": "Barauni",
+    "text": "Where the incident occurred: [[Barauni, Begusarai, Bihar, PIN 851112]]."
+  },
+  {
+    "split": "test",
+    "region": "Bihar",
+    "kind": "city",
+    "target": "Patna",
+    "text": "The complainant travelled to [[Patna]]."
+  },
+  {
+    "split": "test",
+    "region": "Maharashtra",
+    "kind": "city",
+    "target": "Mumbai",
+    "text": "The vehicle was recovered near [[Bombay]]."
+  },
+  {
+    "split": "test",
+    "region": "Rajasthan",
+    "kind": "city",
+    "target": "Jaipur",
+    "text": "The complainant reported from [[Jaipur, Rajasthan]]."
+  },
+  {
+    "split": "test",
+    "region": "Madhya Pradesh",
+    "kind": "neighbourhood",
+    "target": "Bhopal",
+    "text": "Recovery location: [[Arera Colony, Bhopal, Madhya Pradesh, PIN 462016]]."
+  },
+  {
+    "split": "test",
+    "region": "Uttar Pradesh",
+    "kind": "neighbourhood",
+    "target": "Indira Nagar",
+    "text": "Residence of complainant: [[Indira Nagar, Lucknow, Uttar Pradesh, PIN 226016]]."
+  },
+  {
+    "split": "test",
+    "region": "Telangana",
+    "kind": "road",
+    "target": "Hyderabad",
+    "text": "Search location: [[Begumpet Main Road, Hyderabad, Telangana]]."
+  },
+  {
+    "split": "test",
+    "region": "Tamil Nadu",
+    "kind": "city",
+    "target": "Chennai",
+    "text": "A statement was collected in [[Madras]]."
+  },
+  {
+    "split": "test",
+    "region": "Tamil Nadu",
+    "kind": "site",
+    "target": "Chennai International Airport",
+    "text": "The witness reached [[Chennai International Airport]]."
+  },
+  {
+    "split": "test",
+    "region": "Gujarat",
+    "kind": "city",
+    "target": "Ahmedabad",
+    "text": "Handed over in [[Ahmedabad, Gujarat]]."
+  },
+  {
+    "split": "test",
+    "region": "Jharkhand",
+    "kind": "negative",
+    "target": null,
+    "text": "Ranchi Logistics Private Limited delivered the package."
+  },
+  {
+    "split": "test",
+    "region": "Rajasthan",
+    "kind": "negative",
+    "target": null,
+    "text": "The document shows a reference number 302001."
+  },
+  {
+    "split": "test",
+    "region": "Meghalaya",
+    "kind": "city",
+    "target": "Shillong",
+    "text": "The report states that the vehicle moved towards [[Shillong]]."
+  },
+  {
+    "split": "test",
+    "region": "Andhra Pradesh",
+    "kind": "city",
+    "target": "Visakhapatnam",
+    "text": "The officer departed from [[Visakhapatnam]]."
+  },
+  {
+    "split": "test",
+    "region": "Goa",
+    "kind": "city",
+    "target": "Panaji",
+    "text": "The parcel was received in [[Panaji, Goa]]."
+  },
+  {
+    "split": "test",
+    "region": "Karnataka",
+    "kind": "city",
+    "target": "Mysuru",
+    "text": "Location of offence: [[Mysore, Karnataka]]."
+  }
+]

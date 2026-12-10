@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 /**
  * VRITRA Brand Mark — Bold Architectural V+M Synthesis
@@ -7,6 +7,7 @@ import React from 'react';
  */
 export default function BrandMark({ size = 22, className = '' }) {
   const px = typeof size === 'number' ? `${size}px` : size;
+  const gradient = useId();
   return (
     <svg
       className={className}
@@ -17,7 +18,7 @@ export default function BrandMark({ size = 22, className = '' }) {
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="vr-c-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id={gradient} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#5AA9FF" />
           <stop offset="100%" stopColor="#3DD6B5" />
         </linearGradient>
@@ -26,7 +27,7 @@ export default function BrandMark({ size = 22, className = '' }) {
       {/* Bold Outer V (VRITRA) */}
       <path
         d="M3.5 6L18 31L32.5 6"
-        stroke="url(#vr-c-grad)"
+        stroke={`url(#${gradient})`}
         strokeWidth="3.4"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -53,7 +54,7 @@ export default function BrandMark({ size = 22, className = '' }) {
       />
 
       {/* Inset MAHA with uniform word spacing, larger size & perfect geometric alignment */}
-      <g stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <g stroke="var(--lab-ink, #FFFFFF)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
         {/* M (x: 10.2 -> 13.4) */}
         <path d="M10.2 13L10.2 7L11.8 10.8L13.4 7L13.4 13" />
         {/* A (x: 14.6 -> 17.6) */}

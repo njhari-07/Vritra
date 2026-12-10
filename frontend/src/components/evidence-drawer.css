@@ -17,11 +17,11 @@
   background: var(--bg-surface);
   backdrop-filter: none;
 }
-.evidence-drawer-header h2 { margin: .25rem 0 0; font-size: 1.3rem; line-height: 1.25; }
+.evidence-drawer-header h2 { margin: .25rem 0 0; font-size: 1.3rem; line-height: 1.25; overflow-wrap: anywhere; }
 .evidence-drawer-header .eyebrow { margin: 0; }
 .evidence-drawer-header button { flex-shrink: 0; }
 .evidence-drawer-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem clamp(1rem, 4vw, 1.5rem) 2rem; }
-.evidence-drawer-content :is(h3, h4, p) { margin: 0; }
+.evidence-drawer-content :is(h3, h4, p) { margin: 0; overflow-wrap: anywhere; }
 .evidence-secondary { color: var(--text-secondary); }
 .evidence-references { display: grid; gap: .45rem; }
 .evidence-references h3, .evidence-passage h4 { font-size: .85rem; }

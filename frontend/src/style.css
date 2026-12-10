@@ -1946,6 +1946,9 @@ button, input:not([type='range']), select { min-height: 36px; }
 .login-back:hover { color: var(--accent-cyan); }
 
 .graph-head-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.graph-head-tools, .panel-head > input, .graph-head-tools > input { min-width: 0; max-width: 100%; }
+.graph-footer-legend .legend-items { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.graph-footer-legend .legend-items > span { white-space: normal; }
 .view-switch { display: inline-flex; padding: 3px; border-radius: var(--radius-full); background: var(--bg-subtle); border: 1px solid var(--border-subtle); }
 .view-switch button { border: 0; background: transparent; color: var(--text-muted); padding: 6px 14px; border-radius: var(--radius-full); font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: none; }
 .view-switch button.active { background: var(--bg-surface); color: var(--accent-cyan); box-shadow: var(--shadow-sm); }
@@ -2165,7 +2168,7 @@ h1, h2, h3, .wordmark { letter-spacing: -0.03em; }
   box-shadow: var(--hover-glow);
   transform: translateY(-2px);
 }
-.shell .panel:hover { border-color: var(--hover-line); box-shadow: 0 0 0 1px var(--hover-tint); }
+.shell .panel:hover { border-color: var(--hover-line); box-shadow: var(--hover-glow); }
 
 /* List rows look "selected" under the cursor: tint, blue edge and a left bar. */
 .shell :is(.lead, .mini-lead):hover {

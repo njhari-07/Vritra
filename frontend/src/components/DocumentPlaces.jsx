@@ -9,7 +9,7 @@ const relationship = {
   reported_presence: 'Reported presence', event_location: 'Reported event location',
 };
 
-function PlaceReview({ item, path, api, people, onSave, onSource }) {
+function PlaceReview({ item, path, api, people, onSave, onSource, onTimeline }) {
   const [matches, setMatches] = useState(null);
   const [matchId, setMatchId] = useState('');
   const [personId, setPersonId] = useState(item.review?.person?.id || '');
@@ -68,7 +68,7 @@ function PlaceReview({ item, path, api, people, onSave, onSource }) {
         {locator.page ? `View source page ${locator.page}` : 'View source'}
       </Button>
       <Button size="sm" onClick={find} disabled={busy}>{review ? 'Review place' : 'Find place matches'}</Button>
-      {item.event_time && review?.match && <a href="#recorded-event-list">View in timeline</a>}
+      {item.event_time && review?.match && <a href="#recorded-event-list" onClick={() => onTimeline?.(item.id)}>View in timeline</a>}
     </div>
     {reviewing && <div className="place-match-review">
       {busy && !matches && <p role="status">Looking up places locally…</p>}
@@ -98,7 +98,7 @@ function PlaceReview({ item, path, api, people, onSave, onSource }) {
   </article>;
 }
 
-export default function DocumentPlaces({ caseId, api, onSource, onChanged, people, darkMode, onUpload, children }) {
+export default function DocumentPlaces({ caseId, api, onSource, onChanged, people, darkMode, onUpload, onTimeline, children }) {
   const [places, setPlaces] = useState(null);
   const [error, setError] = useState('');
   const [limit, setLimit] = useState(15);
@@ -141,7 +141,7 @@ export default function DocumentPlaces({ caseId, api, onSource, onChanged, peopl
     </div>
     {places?.length > 0 && <div className="vw-scroll vw-places-list document-places">
       {places.slice(0, limit).map(item => <PlaceReview key={item.id} item={item} path={path} api={api} people={people}
-        onSave={saved} onSource={onSource} />)}
+        onSave={saved} onSource={onSource} onTimeline={onTimeline} />)}
       {places.length > limit && <Button variant="outline" size="sm" onClick={() => setLimit(limit + 15)}>Show more places</Button>}
     </div>}
     {children}

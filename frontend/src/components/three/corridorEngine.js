@@ -81,7 +81,7 @@ function edgeLabel(e) {
     case 'SENT_FROM': return 'Paid from';
     case 'SENT_TO': return 'Paid to';
     case 'OWNS_ACCOUNT': return 'Owns account';
-    case 'COMMUNICATED_WITH': return a.duration_seconds ? `Call · ${Math.max(1, Math.round(a.duration_seconds / 60))} min` : 'Communicated';
+    case 'COMMUNICATED_WITH': return a.duration_seconds != null ? `Call · ${a.duration_seconds} s` : 'Communicated';
     case 'LOCATED_AT': return 'Seen at';
     case 'INVOLVED_IN_CASE': return 'Named in case';
     case 'MENTIONED_IN': return 'Mentioned in';
@@ -244,9 +244,9 @@ export function startCorridor(root, world, { onPick, onLayout, view } = {}) {
   if (anchor && view.camera.z >= 0) cam.z = anchor.z + view.offset;
   sel = view ? N.find(node => node.gid === view.selectedId && !offT[node.type]) || null : null;
   const resize = () => {
+    root.classList.toggle('cc-narrow', root.getBoundingClientRect().width < 900);
     const r = stage.getBoundingClientRect(); W = r.width; H = r.height;
     cv.width = Math.max(1, W * dpr); cv.height = Math.max(1, H * dpr); F = Math.min(W, H * 0.82);
-    root.classList.toggle('cc-narrow', root.getBoundingClientRect().width < 900);
   };
   const ro = new ResizeObserver(resize); ro.observe(root); resize();
 
@@ -690,7 +690,7 @@ export function startCorridor(root, world, { onPick, onLayout, view } = {}) {
       return;
     }
     const c = NT[sel.type].c, l = nbr(sel).sort((a, b) => a.z - b.z || (a.date?.ms ?? Infinity) - (b.date?.ms ?? Infinity));
-    pnl.innerHTML = `<img src="${src(sel)}" width="84" alt="" style="border-radius:14px;border:2px solid ${c};float:right"><h2>${esc(sel.name)}</h2><span class="cc-tag" style="color:${c};border-color:${c}">${esc(sel.sub)}</span> ${sel.flag ? `<span class="cc-tag" style="color:${sel.flag.color};border-color:${sel.flag.color}">${sel.flag.symbol} ${sel.flag.label}</span> ` : ''}<span class="cc-tag" style="color:#9fb0e0;border-color:#3a4d72">${sel.deg} links</span><p class="cc-muted">${esc(sel.date ? formatCaseTime(sel.date.ms ?? sel.date.day) : sel.frame.day ? 'Linked to ' + sel.frame.label : sel.frame.label)} · ${l.length} connections</p><div class="cc-btn" data-sources="1">View sources</div><label class="cc-btn cc-btn-ghost">📷 Upload real photo<input type="file" accept="image/*" hidden></label><div class="cc-muted" style="margin-bottom:6px">(or drag an image onto the entity; it stays in this browser tab only)</div><h4 class="cc-muted">WHY IT'S CONNECTED (chronological)</h4>`
+    pnl.innerHTML = `<img src="${src(sel)}" width="84" alt="" style="border-radius:14px;border:2px solid ${c};float:right"><h2>${esc(sel.name)}</h2><span class="cc-tag" style="color:${c};border-color:${c}">${esc(sel.sub)}</span> ${sel.flag ? `<span class="cc-tag" style="color:${sel.flag.color};border-color:${sel.flag.color}">${sel.flag.symbol} ${sel.flag.label}</span> ` : ''}<span class="cc-tag" style="color:#9fb0e0;border-color:#3a4d72">${sel.deg} links</span><p class="cc-muted">${esc(sel.date ? formatCaseTime(sel.date.ms ?? sel.date.day) : sel.frame.day ? 'Linked to ' + sel.frame.label : sel.frame.label)} · ${l.length} connections</p><button type="button" class="cc-btn" data-sources="1">View sources</button><label class="cc-btn cc-btn-ghost">Add a photo<input type="file" accept="image/*" hidden></label><div class="cc-muted" style="margin-bottom:6px">(or drag an image onto the entity; it stays in this browser tab only)</div><h4 class="cc-muted">WHY IT'S CONNECTED (chronological)</h4>`
       + l.map(e => {
         const outgoing = e.s === sel;
         const other = outgoing ? e.t : e.s;
@@ -705,7 +705,7 @@ export function startCorridor(root, world, { onPick, onLayout, view } = {}) {
           <div class="cc-muted">${esc(when(e))}</div>
         </div>`;
       }).join('')
-      + `<div class="cc-card" data-clear="1" style="text-align:center">✕ Clear selection</div>`;
+      + `<button type="button" class="cc-card" data-clear="1" style="text-align:center;width:100%">Clear selection</button>`;
     pnl.querySelector('input[type=file]').onchange = ev => photoFile(ev.target.files[0]);
   }
   pnl.onclick = e => {

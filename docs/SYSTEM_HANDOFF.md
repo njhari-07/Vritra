@@ -31,11 +31,11 @@ flowchart LR
 | Layer | Current implementation | Entry point |
 | --- | --- | --- |
 | Web app | React 19, React Router, Vite, optional Clerk, vis-network and Three.js | [main.jsx](../frontend/src/main.jsx), [Workspace.jsx](../frontend/src/Workspace.jsx) |
-| Service | FastAPI under Uvicorn, schema validation with Pydantic | [api.py](../maha/api.py), [cli.py](../maha/cli.py) |
-| Evidence, permissions, review | SQLite tables and original file blobs | [store.py](../maha/store.py), [judgment_review.py](../maha/judgment_review.py) |
-| Ingestion | Strict structured adapters, PDF text and image OCR, pretrained NLP and explicit rules | [ingestion.py](../maha/ingestion.py), [document_intake.py](../maha/document_intake.py), [nlp.py](../maha/nlp.py), [judgments.py](../maha/judgments.py) |
-| Graph and findings | Neo4j or local ledger projection, NetworkX, scikit-learn, evidence-linked dossiers | [graph.py](../maha/graph.py), [analytics.py](../maha/analytics.py), [suspects.py](../maha/suspects.py) |
-| Research and verification | Temporal benchmarks, corpus collection and attribution evaluation, backend tests | [benchmark.py](../maha/benchmark.py), [scripts](../scripts/), [tests](../tests/) |
+| Service | FastAPI under Uvicorn, schema validation with Pydantic | [api.py](../backend/maha/api.py), [cli.py](../backend/maha/cli.py) |
+| Evidence, permissions, review | SQLite tables and original file blobs | [store.py](../backend/maha/store.py), [judgment_review.py](../backend/maha/judgment_review.py) |
+| Ingestion | Strict structured adapters, PDF text and image OCR, pretrained NLP and explicit rules | [ingestion.py](../backend/maha/ingestion.py), [document_intake.py](../backend/maha/document_intake.py), [nlp.py](../backend/maha/nlp.py), [judgments.py](../backend/maha/judgments.py) |
+| Graph and findings | Neo4j or local ledger projection, NetworkX, scikit-learn, evidence-linked dossiers | [graph.py](../backend/maha/graph.py), [analytics.py](../backend/maha/analytics.py), [suspects.py](../backend/maha/suspects.py) |
+| Research and verification | Temporal benchmarks, corpus collection and attribution evaluation, backend tests | [benchmark.py](../backend/maha/benchmark.py), [scripts](../scripts/), [tests](../backend/tests/) |
 
 ## 3. Run and configure the project
 
@@ -54,7 +54,7 @@ npm --prefix frontend run dev -- --port 5173 --strictPort
 - Open the development workspace at <http://127.0.0.1:5173/app> or the landing page at <http://127.0.0.1:5173/>.
 - With `frontend/dist` built, FastAPI also serves the app at <http://127.0.0.1:8765/app>. Its static routing handles direct requests to the landing, workspace, and authentication routes, including nested auth paths. The health endpoint is <http://127.0.0.1:8765/api/health>. A healthy response establishes process availability. Inspect the `backend` field in `/api/graph` to tell which graph store served the request.
 - The existing Linux setup previously used transient user services named `maha-backend-8765.service` and `maha-frontend-5173.service`. Check bound ports before starting duplicate processes. Service state is machine-specific.
-- Use Python 3.12 for the documented environment. For a clean install, follow [requirements.lock](../requirements.lock) and install the project with `pip install -e .`. For the frontend, use a compatible Node 22 and npm 10 with `npm --prefix frontend ci`. A pnpm lock also exists. The merged install was verified with npm 10 and the existing npm lockfile.
+- Use Python 3.12 for the documented environment. For a clean install, follow [requirements.lock](../backend/requirements.lock) and install the project with `pip install -e .`. For the frontend, use a compatible Node 22 and npm 10 with `npm --prefix frontend ci`. A pnpm lock also exists. The merged install was verified with npm 10 and the existing npm lockfile.
 - Put the optional Clerk publishable key in `frontend/.env.local` under `VITE_CLERK_PUBLISHABLE_KEY`. Restart Vite after changing it, and rebuild for the FastAPI-served bundle. Without a key, the app displays local development mode and still requires a MAHA bearer token. Clerk protects entry to the frontend route. The backend independently authorizes the MAHA token and does not derive case permissions from a Clerk session.
 - With default paths, the private credentials file is `data/private/runtime/access.json`. Use the intended account entry locally. The original initialization creates separate investigator and restricted accounts. The merged app retains the actual grant list in the SQLite ledger. `maha init` is for a fresh ledger and refuses to overwrite an existing access file.
 - `MAHA_DATA` controls the runtime directory. Optional Neo4j configuration is in [.env.example](../.env.example) and [compose.yaml](../compose.yaml). Docker Compose maps ports 7474 and 7687 to loopback. Use a separate Neo4j database for each ledger because synchronization replaces the MAHA projection.
@@ -102,7 +102,7 @@ Primary references [data contracts](design/02-data-contracts.md), [source inspec
 
 The source and review ledger can be modified by a user with filesystem access. Its hashes and review events support reproducibility. Strong tamper evidence, per-action roles, credential administration, encrypted backups, independent audit controls, and retention drills are deployment gaps.
 
-Case closure and purge are operator actions. The designed schedule is 30 days after case closure for managed case evidence and 90 days for audit entries. The implementation deletes evidence and prunes orphan sources and generated copies. Before use on operational material, verify complete cleanup of modern judgment review and lead review event tables, training metadata, case grants, and external backups. Current `purge()` explicitly enumerates tables and does not cover every newer case-scoped table. Case reset and case purge are different paths. See [store.py](../maha/store.py) and [production readiness](production-readiness.md).
+Case closure and purge are operator actions. The designed schedule is 30 days after case closure for managed case evidence and 90 days for audit entries. The implementation deletes evidence and prunes orphan sources and generated copies. Before use on operational material, verify complete cleanup of modern judgment review and lead review event tables, training metadata, case grants, and external backups. Current `purge()` explicitly enumerates tables and does not cover every newer case-scoped table. Case reset and case purge are different paths. See [store.py](../backend/maha/store.py) and [production readiness](production-readiness.md).
 
 ## 6. Graph, resolution and analytics
 
@@ -121,7 +121,7 @@ Case closure and purge are operator actions. The designed schedule is 30 days af
 | Person dossiers | Sources for recorded roles, accounts, case records, calls and related findings. The UI groups witnesses and other people. Dossiers are review artifacts. `/api/suspects` is the retained endpoint name. |
 | Copilot | Case-scoped lookup for names or authoritative IDs in existing dossiers, with evidence IDs. It uses deterministic matching. There is no language model or external inference service behind this endpoint. |
 
-Sources [graph implementation](../maha/graph.py), [analytics](../maha/analytics.py), [dossiers](../maha/suspects.py), and [case endpoints](../maha/api.py).
+Sources [graph implementation](../backend/maha/graph.py), [analytics](../backend/maha/analytics.py), [dossiers](../backend/maha/suspects.py), and [case endpoints](../backend/maha/api.py).
 
 ## 7. Models and where the data lives
 
@@ -250,6 +250,6 @@ The benchmark loader can read Elliptic CSVs directly from the ZIP and stream its
 | [Graph and evidence](design/03-graph-and-evidence.md) · [Evaluation protocol](design/04-evaluation.md) | Conceptual graph schema, provenance envelope and test design. Use current schema and committed results for implementation details. |
 | [Implementation notes](implementation-notes.md) · [Resource management](resource-management.md) | Scope decisions, storage migration, operating limits and source manifests. Older all-case UI and format statements predate the active-case picker and OCR. |
 | [September verification](verification.md) · [Production readiness](production-readiness.md) | Earlier engineering/results baseline and subsequent remediation. The counts reflect each document's checkpoint. |
-| [October status](../PROJECT_STATUS_AND_PENDING.md) · [Academic report](academic-report.md) · [Presentation deck](presentation-deck.md) · [Presentation outline](presentation-outline.md) | Project history and presentation material. Retire claims of calibrated person risk, auto-generated prosecution briefs, automated investigator precision or operational readiness. The current code exposes reviewable evidence and descriptive analyses. |
+| [October status](PROJECT_STATUS_AND_PENDING.md) · [Academic report](academic-report.md) · [Presentation deck](presentation-deck.md) · [Presentation outline](presentation-outline.md) | Project history and presentation material. Retire claims of calibrated person risk, auto-generated prosecution briefs, automated investigator precision or operational readiness. The current code exposes reviewable evidence and descriptive analyses. |
 | [InLegalNER](evaluation/inlegalner.md) · [Montagna](evaluation/montagna.md) · [Case-text corpus](evaluation/case-text-corpus.md) | Detailed source attribution, benchmark methods, research limitations and reproduction commands. |
 | [Synthetic pack 1](../data/sample_datasets/README.md) · [Synthetic pack 2](../data/sample_datasets_2/README.md) | Authored demo cases and file examples. Use the current UI adapters as the authority for accepted fields and formats. |

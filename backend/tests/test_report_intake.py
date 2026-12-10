@@ -1,6 +1,7 @@
 from io import BytesIO
 
 from fastapi.testclient import TestClient
+from PIL import Image
 from reportlab.lib import colors
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
@@ -89,7 +90,16 @@ def test_call_pdf_review_import_and_scoped_source(tmp_path, monkeypatch, scan):
         assert calls[0]['time'] == '2001-05-17T02:45:00+00:00'
         assert calls[0]['caller'] == calls[1]['callee'] == '5550100123'
         assert client.get(route, headers=outside).status_code == 404
-        assert client.get(f"/api/evidence/{calls[1]['id']}/source-page", headers=headers).content.startswith(b'\x89PNG')
+        source_path = f"/api/evidence/{calls[1]['id']}/source-page"
+        plain = client.get(source_path, headers=headers)
+        marked = client.get(source_path, headers=headers, params={'highlight_row': True})
+        assert plain.content.startswith(b'\x89PNG')
+        assert marked.status_code == 200
+        assert client.get(source_path, headers=outside, params={'highlight_row': True}).status_code == 404
+        with Image.open(BytesIO(marked.content)) as image:
+            left, top, *_ = calls[1]['locator']['bbox']
+            corner = (int(left * image.width / 900), int(top * image.height / 370))
+            assert image.getpixel(corner)[:3] == (19, 90, 148)
         assert client.get('/api/source/' + batch['source_id'], headers=headers).content == original
 
 

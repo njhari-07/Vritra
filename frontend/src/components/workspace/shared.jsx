@@ -12,8 +12,12 @@ export const fmtTime12 = (v, tz = TZ) =>
 export const fmtDay = (v, tz = TZ) =>
   new Intl.DateTimeFormat('en-IN', { timeZone: tz, day: 'numeric', month: 'short', year: 'numeric' }).format(toDate(v));
 /** YYYY-MM-DD in tz */
-export const dayKey = (v, tz = TZ) =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(toDate(v));
+export const dayKey = (v, tz = TZ) => {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' })
+    .formatToParts(toDate(v));
+  const fields = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${fields.year}-${fields.month}-${fields.day}`;
+};
 /** minutes since local midnight in tz */
 export const minutesOfDay = (v, tz = TZ) => {
   const [h, m, s] = fmtTime(v, tz).split(':').map(Number);

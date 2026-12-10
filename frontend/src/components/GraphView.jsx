@@ -12,7 +12,8 @@ const NODE_THEMES = {
   Case: { bg: '#E6EDF5', border: '#A59FC4', highlight: '#FFFFFF', shape: 'diamond', size: 26 },
   Location: { bg: '#A78BFA', border: '#7A5CE0', highlight: '#C7B4FF', shape: 'diamond', size: 15 },
   Organization: { bg: '#C9C3E8', border: '#8D87B3', highlight: '#E3DFF5', shape: 'hexagon', size: 17 },
-  Document: { bg: '#4A5B7C', border: '#1F2D40', highlight: '#6B7DA0', shape: 'box', size: 12 }
+  Document: { bg: '#4A5B7C', border: '#1F2D40', highlight: '#6B7DA0', shape: 'box', size: 12 },
+  Evidence: { bg: '#697589', border: '#425064', highlight: '#A7B5C7', shape: 'box', size: 12 },
 };
 
 const EDGE_STYLES = {
@@ -27,13 +28,13 @@ const EDGE_STYLES = {
   FILED_UNDER: { color: '#3A4D72', width: 0.8, dashes: [2, 3], arrow: false }
 };
 
-const FULL_VIEW_TYPES = new Set(['Case', 'Document', 'Transaction']);
+const FULL_VIEW_TYPES = new Set(['Case', 'Document', 'Evidence', 'Transaction']);
 
 function defaultNodeTypes(mode) {
   return Object.fromEntries(Object.keys(NODE_THEMES).map(type => [type, mode === 'full' || !FULL_VIEW_TYPES.has(type)]));
 }
 
-export default function GraphView({ graph, analysis, onSelect, darkMode = false, height = '560px' }) {
+export default function GraphView({ graph, analysis, onSelect, darkMode = false, height = '560px', focusRequest }) {
   const containerRef = useRef(null);
   const networkRef = useRef(null);
   const nodesDataSetRef = useRef(null);
@@ -309,6 +310,22 @@ export default function GraphView({ graph, analysis, onSelect, darkMode = false,
   useEffect(() => {
     networkRef.current?.setOptions({ physics: { enabled: physicsActive && layoutMode !== 'hierarchical' } });
   }, [physicsActive, layoutMode, reducedMotion]);
+
+  useEffect(() => {
+    if (!focusRequest) return;
+    const node = graph?.nodes.find(item => item.id === focusRequest.id);
+    if (!node) return;
+    setEnabledTypes(current => current[node.type] ? current : { ...current, [node.type]: true });
+    setMinDegree(0);
+  }, [focusRequest, graph]);
+
+  useEffect(() => {
+    const network = networkRef.current;
+    if (!focusRequest || !network || !nodesDataSetRef.current.get(focusRequest.id)) return;
+    fitAfterSettling.current = false;
+    network.selectNodes([focusRequest.id]);
+    network.focus(focusRequest.id, { scale: 1.25, animation: false });
+  }, [focusRequest, filteredData, layoutMode]);
 
   // Search & Focus function
   const handleSearch = e => {
