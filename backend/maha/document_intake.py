@@ -5,14 +5,13 @@ from contextlib import closing
 from io import BytesIO, StringIO
 import os
 import re
-from pathlib import Path
 import shutil
 import subprocess
 from threading import BoundedSemaphore, Lock
 from time import monotonic
 
 import numpy as np
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageDraw, ImageOps, UnidentifiedImageError
 import pdfplumber
 from pdfminer.pdfdocument import PDFPasswordIncorrect
 from pdfminer.pdfparser import PDFSyntaxError
@@ -22,6 +21,7 @@ from .judgments import judgment_records
 from .limits import ResourceLimitError
 from .nlp import raw_text_records
 from .places import document_place_records
+from .project_paths import PROJECT_ROOT
 
 MAX_PIXELS = 20_000_000
 MAX_PAGES = 20
@@ -41,7 +41,7 @@ def render_pdf_image(page, **options):
 
 
 def _ocr(image, deadline, *, words=False):
-    root = Path(__file__).resolve().parents[1] / 'data/private/ocr-runtime'
+    root = PROJECT_ROOT / 'data/private/ocr-runtime'
     bundled = root / 'usr/bin/tesseract'
     binary = shutil.which('tesseract')
     environment = os.environ.copy()
@@ -225,7 +225,23 @@ def _image_pages(content, deadline):
         raise ValueError('Invalid or oversized JPEG/PNG image') from exc
 
 
-def render_source_page(content, page_number):
+def _mark_source_row(image, locator, units, width, height, *, origin=(0, 0)):
+    if not locator or locator.get('bbox_origin') != 'top-left' or locator.get('bbox_units') != units:
+        return
+    bounds = locator.get('bbox')
+    if not bounds or len(bounds) != 4:
+        return
+    left, top, right, bottom = bounds
+    sx, sy = image.width / width, image.height / height
+    box = (
+        max(0, (left - origin[0]) * sx), max(0, (top - origin[1]) * sy),
+        min(image.width - 1, (right - origin[0]) * sx), min(image.height - 1, (bottom - origin[1]) * sy),
+    )
+    if box[2] > box[0] and box[3] > box[1]:
+        ImageDraw.Draw(image).rectangle(box, outline='#135a94', width=max(2, image.width // 500))
+
+
+def render_source_page(content, page_number, *, highlight=None):
     """Return a safe raster preview of one authorized source page."""
     if not _slots.acquire(blocking=False):
         raise ResourceLimitError('Document processing is busy. Retry the page preview.')
@@ -241,6 +257,7 @@ def render_source_page(content, page_number):
                         if min(width, height) <= 0 or width * height > MAX_PIXELS:
                             raise ResourceLimitError('Source page exceeds the preview size limit')
                         with render_pdf_image(page, resolution=120).original as image:
+                            _mark_source_row(image, highlight, 'points', page.width, page.height, origin=page.bbox[:2])
                             image.save(output, format='PNG')
                 except (PDFPasswordIncorrect, PDFSyntaxError) as exc:
                     raise ValueError('Source PDF cannot be previewed') from exc
@@ -250,7 +267,9 @@ def render_source_page(content, page_number):
                         if image.width * image.height > MAX_PIXELS:
                             raise ResourceLimitError('Source image exceeds the preview size limit')
                         with ImageOps.exif_transpose(image).convert('RGB') as oriented:
+                            width, height = oriented.size
                             oriented.thumbnail((1600, 2000))
+                            _mark_source_row(oriented, highlight, 'pixels', width, height)
                             oriented.save(output, format='PNG')
                 except (Image.DecompressionBombError, OSError) as exc:
                     raise ValueError('Source image cannot be previewed') from exc

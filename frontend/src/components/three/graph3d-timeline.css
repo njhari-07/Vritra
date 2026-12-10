@@ -38,6 +38,10 @@
 @keyframes g3d-bob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -6px); } }
 
 @media (max-width: 640px) { .g3d-timeread { display: none; } .g3d-cue { display: none; } }
+@media (max-width: 800px) {
+  .g3d .g3d-navpad { top: auto; bottom: 86px; right: 10px; z-index: 2; }
+  .g3d-toolbar { right: 8px; left: 8px; gap: 6px; }
+}
 
 /* entity-type chips show a small picture of the icon (from entityIcons.js) */
 .g3d-chip-ico { width: 18px; height: 18px; border-radius: 5px; object-fit: cover; flex: none;

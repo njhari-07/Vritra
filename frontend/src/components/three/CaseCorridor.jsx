@@ -54,7 +54,7 @@ export default function CaseCorridor({ graph, analysis, events, onSelect, onLayo
     <div className="cc" ref={root} style={{ height }} key={scope}>
       <div className="cc-stage">
         <canvas className="cc-c" />
-        <details className="cc-legend-box" open>
+        <details className="cc-legend-box">
           <summary>Legend</summary>
           <div className="cc-legend" />
         </details>

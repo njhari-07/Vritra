@@ -1,7 +1,7 @@
 // Timeline: a 24-hour axis per day, the event list, the selected event, and the places panel.
-// Events come from GET /api/timeline (already filtered by the synthetic-coordinate window in
+// Events come from GET /api/timeline (already filtered by the recorded-event date window in
 // LocationTimeline). Amounts stay in their recorded currency: nothing is converted or compared.
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ChipGroup, Icon, TZ, dayKey, fmtDay, fmtTime, minutesOfDay } from './shared';
 
 const MONEY = /^(-?[\d,]+(?:\.\d+)?)\s+([A-Z]{3})$/;
@@ -15,15 +15,20 @@ function describe(e) {
   const money = MONEY.exec(e.label || '');
   const dateOnly = e.time_basis === 'date_only' || /^\d{4}-\d{2}-\d{2}$/.test(e.event_time || '');
   const base = { ...e, dateOnly, day: dateOnly ? String(e.event_time).slice(0, 10) : dayKey(e.event_time, TZ) };
-  if (money) return { ...base, amount: Number(money[1].replace(/,/g, '')), currency: money[2], type: 'Transaction' };
+  if (e.kind === 'transaction') {
+    const direction = / · (Credit|Debit) /i.exec(e.label || '')?.[1];
+    return { ...base, type: 'Transaction', text: direction || (e.currency ? '' : e.label) };
+  }
+  if (money) return { ...base, amount: money[1].replace(/,/g, ''), currency: money[2], type: 'Transaction' };
   const call = /^(Call|Message|SMS|Email):\s*(.+)$/i.exec(e.label || '');
   if (call) return { ...base, type: call[1][0].toUpperCase() + call[1].slice(1).toLowerCase(), text: call[2] };
   return { ...base, type: e.kind === 'location' ? 'Location' : e.kind ? e.kind[0].toUpperCase() + e.kind.slice(1).replace(/_/g, ' ') : 'Event', text: e.label };
 }
-const fmtAmt = e => new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(e.amount);
+const fmtAmt = e => e.amount == null || e.amount === '' ? 'Amount unavailable'
+  : new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 8 }).format(e.amount);
 
-export default function TimelinePage({ caseId, events, openEvent, tools, filtered, places }) {
-  const all = useMemo(() => events.filter(e => e.event_time).map(describe)
+export default function TimelinePage({ caseId, events, openEvent, tools, filtered, places, focusRequest }) {
+  const all = useMemo(() => events.filter(e => Number.isFinite(Date.parse(e.event_time))).map(describe)
     .sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.dateOnly - b.dateOnly || Date.parse(a.event_time) - Date.parse(b.event_time))), [events]);
   const days = useMemo(() => [...new Set(all.map(e => e.day))], [all]);
   const currencies = useMemo(() => [...new Set(all.filter(e => e.currency).map(e => e.currency))], [all]);
@@ -31,14 +36,22 @@ export default function TimelinePage({ caseId, events, openEvent, tools, filtere
   const [day, setDay] = useState(null);
   const [kind, setKind] = useState('all');
   const [selId, setSelId] = useState(null);
-  const [toolsOpen, setToolsOpen] = useState(false);
+
+  useEffect(() => {
+    if (!focusRequest) return;
+    const event = all.find(e => e.evidence_ids?.includes(focusRequest.evidenceId));
+    if (!event) return;
+    setDay(event.day);
+    setSelId(event.id);
+    setKind('all');
+  }, [focusRequest, all]);
 
   const activeDay = days.includes(day) ? day : days[0];
   const dayIndex = days.indexOf(activeDay);
   const dayEvents = all.filter(e => e.day === activeDay);
   const matches = e => kind === 'all' || (kind === 'other' ? !e.currency : e.currency === kind);
   const visible = dayEvents.filter(matches);
-  const sel = dayEvents.find(e => e.id === selId) ?? visible[0] ?? dayEvents[0];
+  const sel = visible.find(e => e.id === selId) ?? visible[0];
   const tone = e => (!e.currency ? 'other' : currencies.indexOf(e.currency) % 2 === 1 ? 'alt' : '');
   const pickDay = d => { setDay(d); setSelId(null); };
   const others = dayEvents.filter(e => !e.currency).length;
@@ -51,8 +64,8 @@ export default function TimelinePage({ caseId, events, openEvent, tools, filtere
 
   return (
     <div className="vw">
-      <div className="vw-body">
-        <section className="vw-panel vw-col-main" aria-label="Recorded events">
+      <div className="vw-timeline-body">
+        <section id="recorded-event-list" className="vw-panel vw-col-main" aria-label="Recorded events">
           <div className="vw-panel__head">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginRight: 'auto' }}>
               <span className="vw-eb vw-eb--signal">Recorded events · {caseId}</span>
@@ -69,15 +82,17 @@ export default function TimelinePage({ caseId, events, openEvent, tools, filtere
                 <h2 className="vw-panel__title">{activeDay ? dayLabel(activeDay) : 'No dated events'}</h2>
               )}
             </div>
-            {options.length > 2 && <ChipGroup label="Filter events" options={options} value={kind} onChange={setKind} />}
+            {options.length > 1 && <ChipGroup label="Filter events" options={options} value={kind} onChange={setKind} />}
           </div>
+
+          {tools && <div className="vw-pad">{tools}</div>}
 
           {dayEvents.some(e => !e.dateOnly) && (
             <div className="vw-board" style={{ padding: '20px 20px 8px', borderBottom: '1px solid var(--border-subtle)', backgroundImage: 'none' }}>
               <div className="vw-axis">
                 <div className="vw-axis__sweep" aria-hidden="true" />
                 <div className="vw-axis__line" aria-hidden="true" />
-                {dayEvents.filter(e => !e.dateOnly).map(e => (
+                {visible.filter(e => !e.dateOnly).map(e => (
                   <button key={e.id} type="button" className={`vw-mark${tone(e) ? ` vw-mark--${tone(e)}` : ''}${matches(e) ? '' : ' vw-mark--dim'}`}
                     style={{ left: `${(minutesOfDay(e.event_time) / 1440) * 100}%` }}
                     aria-pressed={e.id === sel?.id} aria-label={`${fmtTime(e.event_time)} IST, ${e.currency ? `${fmtAmt(e)} ${e.currency}` : e.label}`}
@@ -104,6 +119,7 @@ export default function TimelinePage({ caseId, events, openEvent, tools, filtere
                     {e.currency ? <>
                       <span className="vw-amt">{fmtAmt(e)}</span>
                       <span className={`vw-cur${tone(e) ? ` vw-cur--${tone(e)}` : ''}`}>{e.currency}</span>
+                      {e.text && e.text !== `${e.amount} ${e.currency}` && <span className="vw-muted">{e.text}</span>}
                     </> : <>
                       <span style={{ fontWeight: 600, fontSize: 14, overflowWrap: 'anywhere' }}>{e.text}</span>
                     </>}
@@ -118,13 +134,12 @@ export default function TimelinePage({ caseId, events, openEvent, tools, filtere
           </div>
           <div className="vw-panel__foot">
             <span className="vw-muted">Amounts are shown in their original currency. No conversion is applied.</span>
-            <span className="vw-muted">{all.length} events · {days.length} {days.length === 1 ? 'day' : 'days'}{filtered ? ' · filtered by the coordinate time window' : ''}</span>
+            <span className="vw-muted">{all.length} events · {days.length} {days.length === 1 ? 'day' : 'days'}{filtered ? ' · filtered by the recorded-event time window' : ''}</span>
           </div>
         </section>
 
-        <div className="vw-col-side">
-          {sel && (
-            <section className="vw-panel vw-pad" aria-label="Selected event">
+        {sel && (
+            <section className="vw-panel vw-pad vw-timeline-selection" aria-label="Selected event">
               <span className="vw-eb">Selected event</span>
               {sel.currency ? (
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
@@ -142,18 +157,9 @@ export default function TimelinePage({ caseId, events, openEvent, tools, filtere
               </dl>
               <button type="button" className="vw-btn vw-btn--primary" onClick={() => openEvent(sel)}>View source ↗</button>
             </section>
-          )}
-
-          {React.cloneElement(places, {}, (
-            <>
-              <button type="button" className="vw-disclosure" aria-expanded={toolsOpen} aria-controls="tl-tools" onClick={() => setToolsOpen(o => !o)}>
-                <Icon.Chevron />Synthetic coordinate tools<span className="vw-eb" style={{ marginLeft: 'auto' }}>Demo data</span>
-              </button>
-              <div id="tl-tools" hidden={!toolsOpen} className="vw-tools">{tools}</div>
-            </>
-          ))}
-        </div>
+        )}
       </div>
+      {places}
     </div>
   );
 }

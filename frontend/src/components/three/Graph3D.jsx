@@ -905,7 +905,7 @@ export default function Graph3D({ graph, analysis, timelineEvents, onSelect, hei
 
   const flyTo = traceInfo ? traceInfo.flyTo : selected;
   // Keep toolbar and hint clear of the docked panel (w-80 = 20rem, plus its 0.75rem inset).
-  const besidePanel = panelOpen ? 'tw:right-[21.5rem]' : '';
+  const besidePanel = panelOpen ? 'tw:lg:right-[21.5rem]' : '';
 
   return (
     <div ref={containerRef} className="g3d" style={{ height }} tabIndex={0}>
@@ -982,7 +982,7 @@ export default function Graph3D({ graph, analysis, timelineEvents, onSelect, hei
             aria-pressed={showFlow} onClick={() => setShowFlow(v => !v)}><i />Flow</button>
           {!corridor && (
             <button type="button" className={`g3d-chip ${autoRotate ? 'on' : ''}`} style={{ '--chip': '#A78BFA' }}
-              aria-pressed={autoRotate} onClick={() => setAutoRotate(v => !v)}><i />Orbit</button>
+              aria-pressed={autoRotate} onClick={() => setAutoRotate(v => !v)}><i />Auto-rotate</button>
           )}
           {range && !corridor && (
             <button type="button" className={`g3d-chip ${timeline.on ? 'on' : ''}`} style={{ '--chip': '#34D399' }}

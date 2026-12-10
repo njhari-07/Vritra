@@ -103,10 +103,13 @@
 .cc.cc-narrow .cc-stage { right: 0; }
 .cc.cc-narrow .cc-bar { right: 0; }
 .cc.cc-narrow .cc-radar { display: none; }
+.cc.cc-narrow .cc-legend-box { top: 102px; left: 10px; }
+.cc.cc-narrow .cc-legend-box[open] { width: min(210px, calc(100% - 42px)); }
+.cc.cc-narrow .cc-frame-status { white-space: normal; text-align: center; width: max-content; }
 
 @media (max-width: 550px) {
-  .cc-layout { left: auto; right: 14px; transform: none; }
-  .cc-frame-status { top: 60px; }
+  .cc-layout { top: 10px; }
+  .cc-frame-status { top: 55px; padding-inline: 8px; }
   .cc .cc-event { flex-basis: 135px; }
 }
 

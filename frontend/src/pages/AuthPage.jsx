@@ -1,7 +1,7 @@
 import React, { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { SignIn, SignUp } from '@clerk/react';
-import CaseMark from '../components/CaseMark';
+import BrandMark from '../components/BrandMark';
 import ThemeToggle from '../components/ThemeToggle';
 
 const HeroScene = lazy(() => import('../components/three/HeroScene'));
@@ -13,7 +13,7 @@ export default function AuthPage({ mode }) {
         <Suspense fallback={null}><HeroScene dim /></Suspense>
       </div>
       <header className="tw:fixed! tw:inset-x-0 tw:top-0 tw:z-30 tw:m-0 tw:flex tw:items-center tw:justify-between tw:border-0 tw:px-[max(16px,4vw)] tw:py-3.5 tw:shadow-none tw:backdrop-blur-[8px] tw:lp-nav-fade">
-        <Link to="/" className="tw:inline-flex tw:items-center tw:gap-2 tw:font-display tw:text-[19px] tw:font-bold tw:tracking-[0.04em] tw:text-ink tw:no-underline"><CaseMark size={24} />VRITRA</Link>
+        <Link to="/" className="tw:inline-flex tw:items-center tw:gap-2 tw:font-display tw:text-[19px] tw:font-bold tw:tracking-[0.04em] tw:text-ink tw:no-underline"><BrandMark size={24} />VRITRA</Link>
         <ThemeToggle />
       </header>
       <main className="tw:relative tw:z-[1] tw:flex tw:flex-1 tw:flex-col tw:items-center tw:justify-center tw:gap-[18px] tw:px-4 tw:pt-[110px] tw:pb-12">

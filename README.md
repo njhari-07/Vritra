@@ -1,117 +1,163 @@
-# VRITRA · MAHA evidence workspace
+# VRITRA · Evidence review and criminal-network analysis
 
-VRITRA is a local criminal-network analysis workspace for the BAI506 project. It helps investigators ingest case records, inspect the original evidence behind each finding, and review relationships, money movement, and timelines. Findings are leads for human review. The project has been evaluated on synthetic investigations and separate benchmark datasets.
+VRITRA, implemented in the MAHA repository, is a local investigation workspace for financial investigators, case analysts, evidence reviewers, and supervisors. It brings bank statements, transfer reports, call-detail records, First Information Reports (FIRs), and court documents into one case. A reviewer can follow a graph relationship, transaction pattern, identity candidate, or location mention back to the source page, row, or text passage and record a decision with a reason.
 
-## Local setup
+The system combines document extraction, graph analysis, and human review in a single workflow. It is designed for authorized workstation use, with local parsing, a durable evidence ledger, case-scoped access, and an optional graph database. Its outputs support investigative decisions and source verification.
 
-Run setup commands from the repository root. The existing Ubuntu installation is at `/opt/MAHA`. On a new checkout, use Python 3.12 and Node.js 22.12 or newer with npm 10.5.1 or newer. Docker Compose is optional for the Neo4j graph projection.
+## Research abstract
 
-### Install dependencies and initialize the ledger
+Investigations often require analysts to reconcile information across tabular financial records, call logs, and narrative documents. VRITRA implements a source-linked workflow that retains original files, records how observations were extracted, and projects authorized assertions into a case graph. The system combines reviewable document parsing, pretrained entity recognition, bounded graph and transaction analysis, and synchronized source inspection. Investigators can review proposed identity and place matches and record dispositions on findings. A separate statement-evidence workflow keeps large imports available for inspection and visualization before graph publication. The design supports reproducible evaluation of extraction, traceability, analyst review, and graph consistency across representations of the same case.
+
+## Engineering contributions
+
+| Contribution | What the implementation demonstrates |
+| --- | --- |
+| **Traceability from finding to source** | The API resolves finding references against the authorized evidence ledger before displaying results. Retained source bytes, SHA-256 identifiers, extraction methods, and page, row, cell, or text-span locators link derived records to their origin. |
+| **Review before publication** | Statement ingestion separates retaining and reviewing a source from publishing transactions to the case graph. Page coverage, corrections, reconciliation, and a graph-capacity preview give the reviewer control over what enters the network. |
+| **Linked visual investigation** | A case graph, time-ordered 3D corridor, dedicated financial and call explorers, findings board, and map offer different entry points into the same evidence workflow. A reviewer can move from an aggregate connection to an individual supporting call or transaction. |
+| **Evidence-led identity and place review** | Name variants and Indian place references become review candidates. The investigator can compare sources, decide whether to accept a match, and inspect the recorded decision. Place confirmation distinguishes area references from site pins. |
+| **A durable ledger with a replaceable graph projection** | SQLite commits evidence and assertions. Neo4j can serve the matching ledger revision. The API uses the SQLite projection while Neo4j catches up or is unavailable. Each authorized view can be reconstructed from the ledger. |
+
+## Investigator workflow
+
+1. **Choose the investigation.** Open a case from **Active Investigation** or create one. The selector keeps bundled fictional cases available as dedicated cases for demonstrations and repeatable walkthroughs.
+2. **Import records.** Upload the original document or paste English case text. The intake inspector suggests a reader. For supported statements and reports, the reviewer can check the page range, field mapping, date convention, and timezone where applicable before saving.
+3. **Review intake in Quality.** Inspect saved, repeated, and quarantined records and their source positions. Open a source page or spreadsheet row, check statement coverage and reconciliation, and use the dedicated flow explorer for a statement or call report.
+4. **Run case analysis.** Open evidence-linked dossiers, review structural connections and flagged transaction patterns, and explore the selected network in 2D or 3D.
+5. **Verify entities and events.** Use **Resolution** to compare candidate identities, and **Timeline** to review place matches and recorded events. Confirm a proposed place before it is mapped.
+6. **Record and share the review.** Save a disposition and rationale, inspect the case audit trail, and export a case-scoped JSON report with the analysis and referenced evidence. The report is a review artifact for the evidence workflow.
+
+| Workspace surface | Investigator task |
+| --- | --- |
+| **Overview** | Check the selected case, the status of its analysis, the number of dossiers and findings, pending review counts, and the network preview. |
+| **Dossiers** | Inspect people mentioned in records, their recorded roles, accounts, communications, and supporting evidence where available. Witnesses appear in a distinct group. |
+| **Connections** | Review structural findings with an evidence board, nearby entities, and source references. |
+| **Flagged behavior** | Review transaction patterns and descriptive anomaly ranks with their inputs, supporting records, and review history. |
+| **Graph explorer** | Explore the network in 2D, or use the 3D network and chronological corridor to inspect entities and directed transfers. |
+| **Resolution** | Compare name candidates and their source excerpts, then accept or reject the proposed match. |
+| **Timeline** | Filter recorded events in India Standard Time, inspect event details, and review places named in documents. |
+| **Import records / Quality / Audit** | Bring in sources, inspect extraction and reconciliation, and trace recorded actions across the case. |
+
+## System architecture
+
+```mermaid
+flowchart LR
+    U["Investigator workspace<br/>React and Vite"] -->|"Case-scoped API requests"| API["FastAPI and Uvicorn"]
+    API --> IN["Format inspection<br/>Parsing, OCR and NLP"]
+    IN -->|"Source bytes, observations and assertions"| DB["SQLite evidence ledger"]
+    DB -->|"Versioned graph projection"| N["Neo4j, optional"]
+    DB -->|"Local graph projection"| AN["Graph and transaction analysis"]
+    N -->|"When the revision matches"| AN
+    AN -->|"Results with evidence references"| API
+    API -->|"Original sources, findings and review state"| U
+    API -->|"Review and audit events"| DB
+```
+
+The ledger distinguishes **source bytes**, **extracted evidence**, **graph assertions**, and **review decisions**. An assertion identifies the nodes or relationship it supports, its case, and its evidence. Review decisions record the reviewer’s action and rationale where required. Original and corrected judgment mentions remain separately inspectable. A finding’s traceability is the ability to retrieve its supporting evidence in scope. Extraction quality and finding relevance are evaluated separately.
+
+The React frontend uses JSON APIs. In development, Vite proxies `/api` to FastAPI. A built frontend can be served by FastAPI for a single-process application without the optional Neo4j service. Key paths include `/api/intake/{case_id}/inspect`, `/api/quality`, `/api/evidence/{id}`, `/api/graph`, `/api/analysis`, `/api/timeline`, and `/api/report`. [API implementation](backend/maha/api.py) · [Evidence ledger](backend/maha/store.py) · [Graph projection](backend/maha/graph.py)
+
+## Evidence ingestion and verification
+
+| Source | Reader and retained detail |
+| --- | --- |
+| **English FIRs, judgments, and case notes** | Paste **10–50,000 characters** or upload supported PDF, JPEG, or PNG files. The reader uses embedded PDF text when usable and local English OCR for scans. It retains mentions, common printed fields, source wording, and locators. For judgments, reviewers can approve, correct, or reject extracted mentions. |
+| **Bank statements** | Supports digital and scanned PDFs, Excel `.xlsx` and `.xls`, JPEG, PNG, and TIFF. Where printed, retained fields include value and post dates, narration, reference, debit, credit, running balance, and source position. The reviewer can inspect bounded page ranges, correct eligible rejected rows, and compare balances and recognized summary totals. |
+| **Call-detail reports** | PDF, JPEG, or PNG tables become directed caller-to-callee events with timestamp, duration, and a source row. A reviewed import can record the report’s offset when a timestamp has no printed zone. The 2D and 3D call views share filters, highlight direction, and open the original page with the selected row outlined when coordinates are available. |
+| **Wire transfer reports** | Reviewed PDF, JPEG, or PNG rows preserve sender, receiver, amount, currency, time precision, and supporting source locators. Accepted transfers can populate the case graph. |
+| **Structured records** | Recognized CSV and JSON layouts cover transactions, narrative records, case-history entries, and call records. Format-specific validation records import outcomes through the same ledger. |
+
+**Statement review.** The importer can retain a statement as evidence, then publish eligible transactions to the graph after a capacity check. The 3D financial explorer shows incoming and outgoing payments, including reciprocal flows, and links counterparty groups to individual rows. Printed names and narration-derived labels are review leads. Supported encrypted PDFs and Excel workbooks use the supplied password for the current request, while the retained source is the original encrypted file. Reopening an encrypted original requires its password. [Intake design](docs/design/document-intake.md) · [Statement reader](backend/maha/statements.py) · [Statement flow implementation](backend/maha/statement_flow.py)
+
+**Import controls.** A reviewer can see accepted, repeated, and quarantined records, extraction issues, and page coverage. Call and wire review requires acknowledgment of skipped or unreadable material before saving an eligible partial import. By default the document and report readers handle up to 20 PDF pages per selection, and the statement reader handles up to 200 selected PDF or TIFF pages, subject to size, processing, and row budgets. [Import API](backend/maha/api.py) · [Processing limits](backend/maha/limits.py)
+
+## Analysis methods
+
+| Method | Implementation and use |
+| --- | --- |
+| **Named entity recognition** | The pretrained spaCy `en_core_web_sm` model extracts general English mentions. The optional pretrained OpenNyAI `en_legal_ner_sm` model handles Indian English judgments, including legal person roles, courts, statutes, provisions, and case numbers. Both retain spans for review. Printed-field rules complement the models. |
+| **Indian place extraction and lookup** | Contextual rules and entity spans identify place mentions, printed addresses, reported presence, and event locations. A bundled catalogue and an optional offline India Post and Local Government Directory index help rank candidates by place name, district, state, and PIN. MapLibre displays confirmed results with area or site precision, and links them to evidence. Dated confirmed locations can appear alongside other recorded events. |
+| **Identity candidate generation** | Normalized names, reordered tokens, initials, and spelling similarity propose candidate pairs. Distinct authoritative IDs block incompatible candidates. The review queue provides both sets of supporting records for the investigator’s decision. |
+| **Network structure** | NetworkX computes degree centrality, sampled betweenness, PageRank, and Louvain communities over the authorized analytical projection. Case and document containers provide visual context. Structural metrics describe relationships and positions in the observed network. |
+| **Fund-flow search** | Bounded directed traversal searches chronological same-currency paths and cycles, with a default maximum of five hops. Date-only records retain their day precision. Returned paths carry transaction identifiers and source references. |
+| **Transfer motifs** | Deterministic rules identify fan-in and fan-out within a 60-minute window, rapid pass-through within 30 minutes, and scatter-gather through separate intermediaries. The reviewer can inspect the chronological supporting transfers. |
+| **Transaction anomaly ranking** | scikit-learn Isolation Forest fits in memory on eligible records grouped by dataset, currency, and time precision. A group needs at least eight transactions. Features include `log1p(amount)` and the UTC hour when available. The top five records per eligible group are ranked by their in-group anomaly scores for review. |
+
+A case-analysis run records analysis metadata. The general and legal NLP components use pretrained models. Graph metrics, fund-flow traversal, and motif detection apply deterministic or seeded algorithms. Isolation Forest produces a descriptive transaction ranking for the current group. Investigators review findings as relevant, not relevant, or needing more evidence. [Analysis engine](backend/maha/analytics.py) · [Transfer patterns](backend/maha/fund_patterns.py) · [NLP and resolution](backend/maha/nlp.py) · [Place recognition](backend/maha/places.py)
+
+## Complete software stack
+
+| Layer | Software and role |
+| --- | --- |
+| **Browser application** | **React 19**, React DOM, and React Router 7 for workspace components, navigation, and the dedicated report routes. |
+| **Build and styling** | **Node.js 22** and npm, **Vite 7**, **Tailwind CSS 4** and its Vite plugin, standard CSS, Radix UI primitives, Lucide icons, `tw-animate-css`, class-variance-authority, clsx, and tailwind-merge. |
+| **Network and map visualization** | **vis-network** and **vis-data** for interactive 2D graphs, **Three.js**, React Three Fiber, Drei, React Three Postprocessing, and d3-force-3d for 3D views. **MapLibre GL JS**, PMTiles, and Protomaps Basemaps render local geographic assets derived from OpenStreetMap with a Natural Earth outline. A local Nominatim instance is optional. |
+| **Service and access** | **Python 3.12** in the documented setup, **FastAPI**, **Starlette**, **Uvicorn**, **Pydantic**, and python-multipart. The API enforces local bearer tokens and case grants. **Clerk React** is an optional frontend sign-in layer. |
+| **Persistence and projection** | **SQLite** via Python’s sqlite3, **Neo4j 5.26 Community** and its Python driver, **Bolt** and **Cypher**, and optional **Docker Compose** for the graph service. Python’s hashlib and secrets support source identifiers and local credentials. |
+| **Document and image processing** | **pdfplumber/pdfminer.six** for text and table inspection, **PDFium via pypdfium2** for rendering and alternate parsing, **Tesseract** with English language data for local OCR, and **Pillow** for image processing. |
+| **Spreadsheet and file parsing** | **openpyxl**, **xlrd**, **msoffcrypto-tool**, **olefile**, and **defusedxml** for workbook types, secure XML parsing, and supported encrypted inputs. Python’s csv, json, zipfile, and Decimal handle interchange, containers, and monetary arithmetic. |
+| **NLP and analytics** | **spaCy** and the general English and OpenNyAI model packages, **NetworkX**, **NumPy**, and **scikit-learn**. PyArrow is used by optional offline reference-data tooling. |
+| **Verification and packaging** | **pytest**, **HTTPX/FastAPI TestClient**, **Chrome**, **ReportLab** and **xlwt** for controlled PDF and workbook fixtures, and **setuptools** for the Python package. Git tracks code and reproducibility documentation. |
+
+The [frontend lockfile](frontend/package-lock.json), [Python project manifest](pyproject.toml), and [Python dependency lockfile](backend/requirements.lock) record dependency details. The [Compose configuration](compose.yaml) defines the optional Neo4j service.
+
+## Operational controls and verification
+
+- **Local evidence handling.** OCR, NLP, source previews, and configured place lookup run locally. The SQLite ledger, tokens, and optional model and map assets have private paths. Case data stays in the configured local runtime directory.
+- **Case scope and audit.** Bearer tokens are checked against hashed credentials and case grants. Graph, evidence, review, and export requests enforce case scope. The audit view links activity to its actor, action, time, and case where applicable. The CLI provides case closure and retention management.
+- **Consistency and recoverability.** Evidence commits to SQLite before background graph synchronization. The API checks the ledger identity and revision before serving Neo4j results. Resource budgets bound import rows, graph size, name comparisons, and path search. Readiness diagnostics check the configured local services and graph synchronization state.
+- **Verified workflows.** The integration review exercised the workspace in Chrome, including import and provenance controls, Quality and Audit navigation, 2D and 3D graphs, both themes, and map-to-source navigation. Live Neo4j checks covered case-scoped projection parity and rollback after a failed rebuild. [Integration verification record](docs/evaluation/merge-review-2026-12-10.md)
+
+The documented deployment target is an authorized local review workstation. The operational readiness plan identifies the controls an organization should validate for its deployment, including access administration, backup and recovery, and retention. [Operational readiness](docs/production-readiness.md)
+
+## Research paper outline
+
+| Section | Material available in VRITRA |
+| --- | --- |
+| **Problem and design objectives** | Fragmented evidence formats, reproducible links to original sources, reviewable inferences, and maintaining case scope across analytical views. |
+| **System and data model** | Source hashing, evidence locators, retention of original source bytes, assertions, review records, and revision-checked graph projection. |
+| **Methods** | Parser selection, extraction and reconciliation, named entity recognition, Indian place candidate ranking, network metrics, bounded path search, and contextual transaction anomaly ranking. |
+| **Case study** | Demonstrate intake, statement or call drill-down, identity or location review, a source-linked finding, and export using the same controlled investigation. |
+| **Evaluation design** | Measure source-reference resolution, exact-span and row-field accuracy by input format, map candidate accuracy, graph parity and recovery, and time to verify a finding in an investigator study. Report denominators and distinguish measured results from proposed user-study outcomes. |
+
+The contribution to foreground is the **integrated, source-linked investigator workflow**. The system uses established extraction and analysis algorithms, then makes their outputs reviewable alongside original evidence in an authorized case. A reproducible fictional investigation script generates its sources and checks in an isolated ledger. [Reproduction script](scripts/evaluate_synthetic_investigation.py) · [System handoff](docs/SYSTEM_HANDOFF.md)
+
+## Run locally
+
+From the repository root, use Python 3.12 and a compatible Node.js 22 installation. Initialize a new ledger once. An existing installation can go straight to startup.
 
 ```bash
 python3.12 -m venv .venv
-.venv/bin/python -m pip install -r requirements.lock
+.venv/bin/python -m pip install -r backend/requirements.lock
 .venv/bin/python -m pip install --no-deps -e .
 npm --prefix frontend ci
 .venv/bin/python -m maha.cli init
 ```
 
-Use `init` once per new ledger. It creates an investigator token for the three demo case IDs and a restricted token for `DEMO-C01`. An existing installation can go straight to starting the app. Python setup installs the general English spaCy model `en_core_web_sm`.
+For an environment installed before the backend moved into `backend/`, refresh the editable install with `.venv/bin/python -m pip install --no-deps -e .`. For local OCR on Ubuntu, install `tesseract-ocr` and `tesseract-ocr-eng`. To enable judgment extraction, point `MAHA_LEGAL_MODEL` at the compatible model directory containing `config.cfg`. [Optional judgment model setup](docs/evaluation/inlegalner.md)
 
-For scanned PDFs and images on Ubuntu, install Tesseract and its English language data. The OCR pipeline runs locally.
-
-```bash
-sudo apt install tesseract-ocr tesseract-ocr-eng
-```
-
-The Indian court judgment reader needs the optional `en_legal_ner_sm` model. Configure `MAHA_LEGAL_MODEL` to point to the extracted model directory with `config.cfg`. See [InLegalNER model setup and evaluation](docs/evaluation/inlegalner.md) for the compatible artifact.
-
-### Start the backend and frontend
-
-Open two terminals at the repository root.
-
-**Terminal 1 — FastAPI backend**
+Run the backend and frontend in separate terminals.
 
 ```bash
 .venv/bin/python -m maha.cli serve
 ```
 
-**Terminal 2 — React and Vite frontend**
-
 ```bash
 npm --prefix frontend run dev -- --port 5173 --strictPort
 ```
 
-Open [the workspace](http://127.0.0.1:5173/app). Vite forwards `/api` requests to FastAPI at `127.0.0.1:8765`, including requests for local map assets. Check the backend at [`/api/health`](http://127.0.0.1:8765/api/health).
-
-For a single-process setup, run `npm --prefix frontend run build` and serve the built frontend through FastAPI at [`http://127.0.0.1:8765/app`](http://127.0.0.1:8765/app).
-
-### Unlock the workspace
-
-Read the investigator token in your local terminal and paste it into the workspace sign-in. If you changed `MAHA_DATA`, use the `access.json` in that directory.
+Open the [workspace](http://127.0.0.1:5173/app). The API runs on port 8765. Check its [health endpoint](http://127.0.0.1:8765/api/health). Paste the investigator token from the local access file into the workspace sign-in. Use the configured `MAHA_DATA` directory if it differs from the default.
 
 ```bash
 .venv/bin/python -c 'import json; from pathlib import Path; print(json.loads(Path("data/private/runtime/access.json").read_text())["investigator"])'
 ```
 
-The token stays in browser memory and clears when you reload or lock the workspace. Cases, original sources, imports, and review decisions persist in the SQLite ledger. The app restores your last selected case after you unlock it. Keep the token and `data/private/` outside Git. With no Clerk publishable key, the frontend uses local token sign-in. Optional Clerk setup is documented in [`frontend/.env.example`](frontend/.env.example). The local API still checks its own token and case grants.
+Optional setup and verification:
 
-### Optional Neo4j and map assets
-
-For Neo4j, create a root `.env` from [`.env.example`](.env.example) if it is absent. Set a local `NEO4J_PASSWORD`, start Docker, then run these commands. Restart a running backend to load the new configuration.
-
-```bash
-docker compose up -d neo4j
-.venv/bin/python -m maha.cli sync
-```
-
-SQLite is the source of truth. When Neo4j is configured, the backend synchronizes the case graph in the background. Reads use the authorized SQLite projection when Neo4j is unavailable or behind the ledger revision. For a SQLite-only run on a machine with Neo4j configured in `.env`, start the backend with `NEO4J_URI= .venv/bin/python -m maha.cli serve`.
-
-Optional local OpenStreetMap vector tiles provide an India overview and street-level detail around Bengaluru and Mysuru. The app reads them in ranges from `data/private/map-assets/`. The default outline map remains available without those assets. See [map installation and coverage](docs/design/location-timeline.md#install-map-assets) for the download and verification commands.
-
-## Investigation workflow
-
-1. Create a case or choose an existing one. Use **Sample datasets** to load a bundled fictional case, or start from your own documents in **Import records**.
-2. Paste English case text and select **Extract mentions**, or upload the original file. MAHA inspects the file locally and suggests a reader. Confirm or change the suggested record format before importing.
-3. Review saved records in **Quality**. Check accepted, repeated, and quarantined rows, page coverage, original-page previews, and the extraction details. Source locators record the relevant page and row, cell, or text span.
-4. Review identity candidates in **Resolution** and confirm place matches in **Timeline**. Use the separate financial and call report explorers for source-level transaction and call review.
-5. Run case analysis to inspect **Dossiers**, **Connections**, and **Flagged behavior**. Follow the evidence links before recording a decision or exporting a case-scoped report.
-
-### Unified ingestion
-
-| Input | Review workflow |
-| --- | --- |
-| English FIR, Indian court judgment, or pasted case text | Digital PDFs use their text layer where usable. Scanned PDFs, JPEGs, and PNGs use local English OCR. The readers retain legal mentions and common printed fields, with original wording and source positions for review. |
-| Bank statement | Supports text or scanned PDFs, `.xlsx` and `.xls`, JPEG, PNG, and TIFF. Preview transactions, review page ranges and field mapping, correct eligible rejected rows, and compare running balances and any recognized summary totals. |
-| Call detail or wire transfer report | Upload a PDF, JPEG, or PNG. Review columns, dates, source page ranges and the timezone of timestamps without an offset. Acknowledge any skipped pages or unreadable rows before saving a partial import. |
-| Structured files | Recognized CSV and JSON templates still use the same upload entry point. Existing readers cover IBM-format transfers, synthetic narratives, call detail records, and FIR history. |
-
-FIR and judgment document extraction supports up to 20 PDF pages per upload. Call and wire PDF review supports up to 20 selected pages. The statement reader supports up to 200 selected PDF or TIFF pages, subject to the upload size, OCR time, and row limits. The default import budget is 5,000 rows. See [intake design](docs/design/document-intake.md) and [resource limits](docs/resource-management.md).
-
-### Bank statements and the 3D financial explorer
-
-- Statement review preserves value date, post date, narration, reference, debit, credit, balance, and the original row location where available. The page coverage and reconciliation panels show which ranges were parsed and which balances or printed totals could be checked.
-- Password-protected PDFs and supported encrypted Excel workbooks use a password for the current request. The retained original remains byte-for-byte what was uploaded. Encrypted legacy `.xls` files need conversion to `.xlsx`. Rechecking an encrypted original requires its password again.
-- Use **Save as statement evidence** to keep a statement available for review and the financial explorer without spending the case graph's node budget. **Import to case graph** and **Publish to case graph** check the graph budget before publishing. The default budget is 2,000 graph nodes per case.
-- Use **Quality → Open 3D money flow** to inspect incoming payments in green and outgoing payments in red. A bidirectional connection carries both colors. Select a counterparty to see its rows and open the source. Printed payment labels and narration-derived names are leads for review. A saved statement can be named and removed from the case through **Quality**.
-
-Call reports have their own directed call graph and timeline. Reviewed wire reports can populate the main case graph with source-linked transfers.
-
-### Timeline, location analysis, and evidence detail
-
-- **Places from documents** extracts place mentions, printed addresses, reported sightings, and event locations from supported English sources. Confirm a suggested match before it appears on the map. A reviewer can link a reported sighting to a person in the current case.
-- The map shows confirmed site pins and area references with separate markers. Click a marker to zoom in or open the source. Place lookup uses a local catalogue and can use a locally hosted Nominatim instance. Case locations stay on the local machine.
-- Timeline filters, the call explorer, and the evidence drawer display India Standard Time (IST, UTC+05:30). The ledger uses UTC for timestamped comparisons. Date-only records retain their original precision.
-- **Synthetic coordinate tools** can load demo observations and compare time windows, reported accuracy radii, and proximity. The evidence drawer links observations and location mentions to their original source pages or records. [Location workflow and reproduction](docs/design/location-timeline.md)
-
-### Graph analysis and models
-
-- The case graph gives a 2D and 3D view of entities and evidence-backed relationships. NetworkX computes degree, sampled betweenness, PageRank, and Louvain communities. Dossier rankings use evidence and graph heuristics. Fuzzy names remain candidate matches for investigator review.
-- Fund-flow search follows ordered transfers in the same currency and checks time precision. Dates alone provide no within-day sequence.
-- Live Isolation Forest fits the current transaction rows grouped by dataset, currency, and time precision. A group needs at least eight rows. It uses log amount and the recorded UTC hour for timed rows, or log amount alone for date-only rows. The same group is scored in memory. The output is an in-case anomaly ranking.
-- General English and legal NER load pretrained spaCy models. Separate benchmark runs evaluate Elliptic and IBM models, Montagna network structure, and InLegalNER extraction. [Model and dataset details](docs/SYSTEM_HANDOFF.md) · [Verification reports](docs/verification.md)
-
-## Verify and reproduce
+- **Single-process application.** Run `npm --prefix frontend run build`, then serve the built app with FastAPI at [port 8765](http://127.0.0.1:8765/app).
+- **Neo4j.** Configure a root `.env`, set a local password, run `docker compose up -d neo4j`, then run `.venv/bin/python -m maha.cli sync`. Restart the backend to load configuration. Set `NEO4J_URI=` when launching the backend for SQLite-only operation. [Backend configuration](.env.example)
+- **Map assets and the Indian reference index.** Install the local map archives for detailed tiles and build the optional postal and village reference index for wider lookup coverage. [Map setup](docs/design/location-timeline.md#install-map-assets) · [Reference index setup](docs/evaluation/india-location-extraction.md#offline-index-and-reproduction)
+- **Clerk.** Set the frontend publishable key to enable the optional sign-in layer. The API still checks its own bearer token and case grants. [Frontend configuration](frontend/.env.example)
 
 ```bash
 npm --prefix frontend run build
@@ -119,31 +165,20 @@ npm --prefix frontend run build
 .venv/bin/python -m maha.cli doctor
 ```
 
-The timeline and map release check passed the frontend build and 102 backend tests. Two live Neo4j tests were skipped. Chrome verification used a fictional case to check street tiles in both themes, pin-to-PDF navigation, IST and date-only display, and the narrow evidence drawer. To include the Neo4j integration tests, supply a running, seeded, synchronized service and run `MAHA_NEO4J_TEST=1 .venv/bin/python -m pytest -q`.
-
-Run the full synthetic investigation in an isolated ledger. Choose an empty output directory.
+To include live graph checks, use a disposable, seeded, synchronized Neo4j instance and run `MAHA_NEO4J_TEST=1 .venv/bin/python -m pytest -q`. Use a new output directory for the controlled end-to-end investigation.
 
 ```bash
-.venv/bin/python scripts/evaluate_synthetic_investigation.py --case DEMO-RIVER-VERIFY --out /tmp/maha-river-verify
+.venv/bin/python scripts/evaluate_synthetic_investigation.py \
+  --case DEMO-RIVER-VERIFY --out /tmp/maha-river-verify
 ```
-
-The script generates fictional inputs and a report covering the normal ingest and analysis flows. Use the CLI for optional benchmarks once the source data is available under `data/raw/`.
-
-```bash
-.venv/bin/python -m maha.cli evaluate --elliptic data/raw/elliptic.zip
-.venv/bin/python -m maha.cli evaluate-ibm data/raw/HI-Small_Trans.csv
-```
-
-The bundled sample cases and local setup work without downloading the large benchmark datasets. See [benchmark reproduction](docs/SYSTEM_HANDOFF.md#benchmark-reproduction) and [resource budgets](docs/resource-management.md). Keep generated outputs, private evidence, local model artifacts, map archives, and credentials out of Git.
 
 ## Repository guide
 
-| Area | Role |
+| Path | Contents |
 | --- | --- |
-| `frontend/` | React 19, Vite, Tailwind and CSS. vis-network and Three.js for graphs. MapLibre for document locations. |
-| `maha/api.py` and `maha/store.py` | FastAPI, case-scoped access, SQLite source and evidence storage, review decisions, and audit. |
-| `maha/document_intake.py`, `maha/report_intake.py`, and `maha/statements.py` | OCR, document reading, table review, and reconciliation. |
-| `maha/graph.py`, `maha/analytics.py`, and `maha/suspects.py` | Neo4j projection, graph analysis, transaction scores, and dossier ranking. |
-| [`docs/`](docs/) | [System handoff](docs/SYSTEM_HANDOFF.md), [design](docs/design/), [evaluation](docs/evaluation/), and [original project handoff](docs/reference/project-handoff-v2.md). |
-
-The CLI provides `close-case` and `purge` for managed retention. Purge removes expired managed case evidence after 30 days and audit records after 90 days. Exports and backups are managed by their owner.
+| [`frontend/`](frontend/) | React screens, the evidence drawer, workspace UI, and graph, call, financial, and map visualizations. |
+| [`backend/maha/`](backend/maha/) | FastAPI, CLI, parsers, ledger, location index, graph projection, resolution, and analytics. |
+| [`backend/tests/`](backend/tests/) | Backend, API, parsing, authorization, and graph synchronization tests. |
+| [`scripts/`](scripts/) | Sample case preparation, reproducible evaluation, reference-index construction, and utilities. |
+| [`docs/`](docs/) | Design, reproducibility, technical handoff, and operational readiness records. |
+| [`data/`](data/) | Bundled fictional cases. Local evidence, tokens, downloaded sources, and generated assets belong in Git-ignored directories. |

@@ -40,6 +40,10 @@ class Store:
             CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY, token_hash TEXT UNIQUE, cases TEXT);
             CREATE TABLE IF NOT EXISTS workspace_preferences(username TEXT PRIMARY KEY, active_case TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS cases(id TEXT PRIMARY KEY, closed_at TEXT);
+            CREATE TABLE IF NOT EXISTS workspace_sample_cases(
+                username TEXT NOT NULL, dataset TEXT NOT NULL, case_id TEXT NOT NULL UNIQUE,
+                PRIMARY KEY(username,dataset)
+            );
             CREATE TABLE IF NOT EXISTS sources(id TEXT PRIMARY KEY, name TEXT, content BLOB, dataset TEXT, synthetic INTEGER);
             CREATE TABLE IF NOT EXISTS imports(id TEXT PRIMARY KEY, source_id TEXT, case_id TEXT, created TEXT, summary TEXT);
             CREATE TABLE IF NOT EXISTS evidence(id TEXT PRIMARY KEY, source_id TEXT, case_id TEXT, data TEXT);
@@ -427,10 +431,37 @@ class Store:
         check(len(rows), limit_name, 5000)
         return batch['case_id'], [json.loads(row[0]) for row in rows]
 
-    def import_sample_package(self, case_id, sources, actor, dataset):
-        source_ids = [hashlib.sha256(content).hexdigest() for _, content, _, _ in sources]
+    def workspace_sample_cases(self, username, grants, *, _connection=None):
+        with (nullcontext(_connection) if _connection is not None else self.db()) as db:
+            return {row['dataset']: row['case_id'] for row in db.execute("""
+                SELECT s.dataset,s.case_id FROM workspace_sample_cases s
+                JOIN cases c ON c.id=s.case_id WHERE s.username=?
+            """, (username,)) if row['case_id'] in grants}
+
+    def open_sample_case(self, username, dataset, case_id, sources, actor):
         with self.db() as db:
             db.execute('BEGIN IMMEDIATE')
+            user = db.execute('SELECT cases FROM users WHERE name=?', (username,)).fetchone()
+            if not user:
+                raise PermissionError('User unavailable')
+            cases = json.loads(user['cases'])
+            existing = self.workspace_sample_cases(username, cases, _connection=db).get(dataset)
+            if existing:
+                return existing
+            db.execute('INSERT INTO cases(id) VALUES(?)', (case_id,))
+            self.import_sample_package(case_id, sources, actor, dataset, _connection=db)
+            cases.append(case_id)
+            db.execute('UPDATE users SET cases=? WHERE name=?', (json.dumps(cases), username))
+            db.execute("""INSERT INTO workspace_sample_cases(username,dataset,case_id) VALUES(?,?,?)
+                       ON CONFLICT(username,dataset) DO UPDATE SET case_id=excluded.case_id""",
+                       (username, dataset, case_id))
+            return case_id
+
+    def import_sample_package(self, case_id, sources, actor, dataset, *, _connection=None):
+        source_ids = [hashlib.sha256(content).hexdigest() for _, content, _, _ in sources]
+        with (nullcontext(_connection) if _connection is not None else self.db()) as db:
+            if _connection is None:
+                db.execute('BEGIN IMMEDIATE')
             mixed = db.execute("""
                 SELECT 1 FROM evidence WHERE case_id=?
                   AND (source_id NOT IN (SELECT value FROM json_each(?))
@@ -763,6 +794,7 @@ class Store:
                 for table in ["decisions", "decision_events", "reviews"]:
                     for r in db.execute(f"SELECT id,case_scope FROM {table}").fetchall():
                         if c in json.loads(r[1]): db.execute(f"DELETE FROM {table} WHERE id=?", (r[0],))
+                db.execute("DELETE FROM workspace_sample_cases WHERE case_id=?", (c,))
                 db.execute("DELETE FROM cases WHERE id=?", (c,))
             removed_names=[r[0] for r in db.execute('SELECT name FROM sources WHERE id NOT IN (SELECT source_id FROM imports)')]
             db.execute("DELETE FROM sources WHERE id NOT IN (SELECT source_id FROM imports)")

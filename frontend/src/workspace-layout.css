@@ -28,8 +28,7 @@
   font-family: var(--font-display); font-size: 19px; font-weight: 700; letter-spacing: .06em;
   color: var(--lab-ink); text-decoration: none;
 }
-.ws-tabs { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 1; overflow-x: auto; scrollbar-width: none; }
-.ws-tabs::-webkit-scrollbar { display: none; }
+.ws-tabs { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 1; flex-wrap: wrap; }
 .ws-top .ws-tabs button {
   flex: none; padding: 8px 11px; border: 0; border-radius: 999px; background: transparent;
   color: var(--lab-ink-2); font-size: 13px; font-weight: 600; white-space: nowrap;
@@ -125,11 +124,11 @@
   .ws-pagehead > .fr-stats { grid-row: 2; grid-column: 1 / -1; }
 }
 /* Tabs get their own row before they would be cut off. */
-@media (max-width: 1360px) {
+@media (max-width: 1460px) {
   .workspace > header.ws-topbar { flex-wrap: wrap; row-gap: 8px; }
   .ws-brand { order: 1; }
   .ws-topbar-end { order: 2; margin-left: auto; }
-  .ws-tabs { order: 3; flex-basis: 100%; }
+  .ws-tabs { order: 3; flex-basis: 100%; gap: 4px; }
 }
 /* Phones: everything stacks, actions get their own row. */
 @media (max-width: 720px) {
@@ -137,8 +136,14 @@
   .ws-pagehead > .fr-stats { grid-row: auto; grid-column: auto; }
   .ws-pagehead-actions { justify-content: flex-start; }
 }
-@media (max-width: 900px) {
-  .workspace > header.ws-topbar { flex-wrap: wrap; }
-  .ws-tabs { order: 3; flex-basis: 100%; }
+@media (max-width: 640px) {
+  .workspace > header.ws-topbar { position: relative; }
+  .ws-top .ws-tabs button { padding: 7px 9px; font-size: 12px; }
+  .ws-topbar-end { gap: 6px; }
+  .ws-top .ws-theme button { width: 29px; }
+  .ws-top .ws-pill { padding-inline: 10px; }
+  .ws-title-row { position: relative; }
+  .ws-title-row > .ws-account { position: static; }
+  .ws-menu.ws-menu-left { left: auto; right: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .ws-spin { animation: none; } }

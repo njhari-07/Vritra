@@ -89,7 +89,7 @@ export default function EvidenceBoard({ findings, selectedId, onSelect, graph, o
       <div className="fr-board-head">
         <div>
           <p className="fr-eyebrow fr-accent">Evidence board</p>
-          <p className="fr-board-sub">Neighbourhood of the top {findings.length || 3} findings · layout is illustrative</p>
+          {findings.length > 0 && <p className="fr-board-sub">Related entities for {findings.length} {findings.length === 1 ? 'finding' : 'findings'}. Positions illustrate the recorded links.</p>}
         </div>
         {onOpenGraph && <button type="button" className="fr-link" onClick={onOpenGraph}>Open in Graph explorer <span aria-hidden="true">→</span></button>}
       </div>
@@ -97,7 +97,7 @@ export default function EvidenceBoard({ findings, selectedId, onSelect, graph, o
       <div className="fr-board-canvas">
         {empty ? <p className="fr-empty">No findings to place on the board yet.</p> : (
           <svg viewBox={viewBox} preserveAspectRatio="xMidYMid meet" role="img"
-            aria-label={`Board of ${findings.length} findings and their connected entities, grouped by community`}
+            aria-label="Selected findings and their connected entities"
             style={{ '--fr-text': text }}>
             {clusters.map(c => (
               <g key={c.key}>

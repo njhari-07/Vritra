@@ -2,7 +2,7 @@
    Colours come from the --lab-* palette in index.css, so both themes follow automatically.
    Legacy style.css styles every <button>, so each control here resets what it needs. */
 
-.fr { display: grid; gap: 14px; }
+.fr { display: grid; gap: 14px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
 /* Zero-specificity reset, so each control's own class below always wins. */
 :where(.fr) button {
   appearance: none; margin: 0; min-height: 0; box-shadow: none; transform: none;
@@ -142,7 +142,13 @@
 }
 .fr-detail-sub { margin: 0; font-size: 12px; color: var(--lab-ink-3); }
 .fr-detail-sub span { margin-left: 8px; font-family: var(--font-mono); }
-.fr-detail-body { display: grid; gap: 16px; padding: 18px 20px; }
+.fr-detail-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 18px 20px; overflow-wrap: anywhere; }
+.fr-anomaly { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.fr-anomaly-amount { min-width: 0; font: 700 clamp(1.25rem, 3vw, 1.75rem)/1.2 var(--font-display); font-variant-numeric: tabular-nums; }
+.fr-anomaly-score { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.fr-anomaly-score-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; font-size: .75rem; color: var(--lab-ink-3); }
+.fr-anomaly-rank { font-family: var(--font-mono); color: var(--lab-violet); }
+.fr-anomaly-score :is(span, strong) { min-width: 0; max-width: 100%; white-space: normal; }
 .fr-metrics { display: grid; gap: 14px; }
 .fr-metric { display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; font-size: 13px; color: var(--lab-ink); }
 .fr-metric b { font-family: var(--font-mono); font-weight: 500; }
@@ -156,7 +162,7 @@
 .fr-why dd { margin: 0; font-family: var(--font-mono); font-size: 12px; color: var(--lab-ink); overflow-wrap: anywhere; }
 
 .fr-decide { display: grid; gap: 10px; padding: 16px 20px 20px; border-top: 1px solid var(--lab-line); }
-.fr-segment { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 4px; border-radius: 14px; border: 1px solid var(--lab-line); background: var(--lab-subtle); }
+.fr-segment { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 4px; border-radius: 14px; border: 1px solid var(--lab-line); background: var(--lab-subtle); }
 .fr .fr-segment button {
   min-height: 44px; padding: 4px 6px; border: 0; border-radius: 10px; background: transparent;
   color: var(--lab-ink); font-size: 14px; font-weight: 500; line-height: 1.2;

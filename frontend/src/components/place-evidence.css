@@ -73,4 +73,3 @@
 .place-map-marker[data-geometry='area']::after { display: none; }
 .place-map-marker:hover::before, .place-map-marker:focus-visible::before { box-shadow: 0 0 0 4px #fff9, 0 1px 6px #0009; }
 .shell .place-map .maplibregl-ctrl-group button { padding: 0; min-height: 29px; }
-.synthetic-location-tools > summary { cursor: pointer; font-weight: 600; }

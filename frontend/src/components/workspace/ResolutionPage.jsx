@@ -80,17 +80,18 @@ export default function ResolutionPage({ caseId, matches, onDecide, onSource, on
   const pairs = group?.pairs ?? [];
   const decOf = c => (c.state === 'accepted' ? 'same' : c.state === 'rejected' ? 'diff' : unsure.has(c.id) ? 'unsure' : undefined);
   const shown = pairs.filter(p => filter === 'all' || (filter === 'pending' ? !decOf(p.c) : decOf(p.c) === filter));
-  const sel = pairs.findIndex(p => p.c.id === selId);
-  const cur = sel >= 0 ? pairs[sel] : pairs[0];
+  const cur = shown.find(p => p.c.id === selId) ?? shown[0];
   const curIndex = cur ? pairs.indexOf(cur) : -1;
   const curDec = cur ? decOf(cur.c) : undefined;
   const mentions = group?.mentions ?? [];
 
   useEffect(() => { setLimit(PAIR_PAGE); }, [group?.key, filter]);
+  useEffect(() => { setReason(''); setError(''); }, [cur?.c.id]);
 
   const go = step => {
-    if (!pairs.length) return;
-    const next = pairs[(curIndex + step + pairs.length) % pairs.length];
+    if (!shown.length || saving) return;
+    const index = shown.indexOf(cur);
+    const next = shown[(index + step + shown.length) % shown.length];
     setSelId(next.c.id);
   };
   const nextPending = (fromIndex, justDecided) => {
@@ -157,7 +158,7 @@ export default function ResolutionPage({ caseId, matches, onDecide, onSource, on
   // Keyboard: S / D / N decide, arrows move between pairs. Ignored while typing or with modifiers.
   useEffect(() => {
     const onKey = e => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable], [role="dialog"]')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.closest?.('input, textarea, select, [contenteditable], [role="dialog"], .evidence-drawer')) return;
       const k = e.key.toLowerCase();
       if (k === 's') decide('same');
       else if (k === 'd') decide('diff');

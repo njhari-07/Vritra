@@ -1,6 +1,10 @@
+from contextlib import closing
+import sqlite3
+
 from fastapi.testclient import TestClient
 
 from maha.api import create_app
+from maha.india_reference import SCHEMA
 from maha.ingestion import node
 from maha.store import Store
 
@@ -79,3 +83,36 @@ def test_source_backed_places_can_be_confirmed_and_unresolved(tmp_path, monkeypa
         assert client.get('/api/evidence/' + presence['id'], headers=headers).json()['passage'] in text
         graph = client.get('/api/graph?case=PLACES', headers=headers).json()
         assert not graph['edges']
+
+
+def test_postal_context_ranks_area_candidates_and_keeps_source_offsets(tmp_path, monkeypatch):
+    monkeypatch.delenv('NEO4J_URI', raising=False)
+    monkeypatch.delenv('MAHA_LOCAL_GEOCODER', raising=False)
+    path = tmp_path / 'places.sqlite3'
+    with closing(sqlite3.connect(path)) as db, db:
+        db.executescript(SCHEMA)
+        db.executemany('INSERT INTO places VALUES (?,?,?,?,?,?,?,?)', [
+            ('indira nagar', 'Indira Nagar', 'Lucknow', 'Uttar Pradesh', '226016', 26.88, 80.99, 'postal'),
+            ('indira nagar', 'Indira Nagar', 'Bengaluru', 'Karnataka', '560038', 12.98, 77.64, 'postal'),
+            ('devipur', 'Devipur', 'Barabanki', 'Uttar Pradesh', '', None, None, 'village'),
+        ])
+    monkeypatch.setenv('MAHA_INDIA_REFERENCE', str(path))
+    store = Store(tmp_path / 'ledger')
+    headers = {'Authorization': 'Bearer ' + store.create_user('reviewer', ['CASE'])}
+    text = ('Recovery location: Indira Nagar\r\nDistrict: Lucknow\r\nState: Uttar Pradesh\r\nPIN: 226016\r\n'
+            'The officer travelled to Devipur.\r\nReference number: 560038.')
+    with TestClient(create_app(store)) as client:
+        assert client.post('/api/import/raw-text/CASE', headers=headers, json={'text': text}).status_code == 200
+        rows = client.get('/api/places/CASE', headers=headers).json()
+        assert {row['place']['text'] for row in rows} == {'Indira Nagar', 'Devipur'}
+        locality = next(row for row in rows if row['place']['text'] == 'Indira Nagar')
+        locator = locality['locator']
+        assert text[locator['place_start']:locator['place_end']] == 'Indira Nagar'
+        assert 'PIN: 226016' in locality['passage']
+        assert locality['event_time'] is None
+        route = '/api/places/CASE/' + locality['id']
+        first = client.get(route + '/matches', headers=headers).json()[0]
+        assert first['name'] == 'Indira Nagar, Lucknow, Uttar Pradesh, 226016'
+        assert first['geometry'] == 'area'
+        assert client.put(route, headers=headers, json={'status': 'confirmed', 'match_id': first['id']}).status_code == 200
+        assert client.get('/api/timeline?case=CASE', headers=headers).json() == []

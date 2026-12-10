@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+from secrets import token_hex
 from threading import Event, Thread
 from typing import Literal
 from fastapi import FastAPI, Depends, HTTPException, Query, Request
@@ -20,6 +21,7 @@ from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 from .store import ImportSettingsConflict, Store, now, uid
 from .limits import ResourceLimitError
+from .project_paths import PROJECT_ROOT
 from .graph import snapshot, synchronize_projection
 from .analytics import analyze, fund_flow
 from .nlp import candidates
@@ -32,7 +34,7 @@ from .ingestion import ibm_records, narrative_records, cdr_records, pdf_records,
 from .intake_profile import inspect_intake
 from .report_intake import REPORT_DATASETS, report_rows
 from .places import document_place_records, lookup_place
-from .court_data import SAMPLE_PACKAGES, seed_case_evidence
+from .court_data import SAMPLE_PACKAGES, sample_case_sources, seed_case_evidence
 from .locations import (
     DATASET as LOCATION_DATASET, EARTH_RADIUS_M, LOCATION_HEADER, csv_bytes, location_records,
     pair_matches, place_matches, synthetic_location_scenario, timestamp, window_observations,
@@ -246,7 +248,7 @@ def create_app(store=None):
             media_type = 'application/json' if asset.endswith('.json') else 'image/png'
         else:
             raise HTTPException(404, 'Map asset unavailable')
-        path = Path(__file__).resolve().parents[1] / 'data/private/map-assets' / asset
+        path = PROJECT_ROOT / 'data/private/map-assets' / asset
         if not path.is_file():
             raise HTTPException(404, 'Map asset unavailable')
         return FileResponse(path, media_type=media_type, headers={'Cache-Control': 'public, max-age=3600'})
@@ -372,7 +374,25 @@ def create_app(store=None):
         return {'status':'reset','case_id':case_id,'case':ledger.case_status([case_id])[0]}
     @app.get('/api/sample-datasets')
     def sample_datasets(u=Depends(user)):
-        return [{'id': key, 'title': package[0]} for key, package in SAMPLE_PACKAGES.items()]
+        opened = ledger.workspace_sample_cases(u['name'], u['cases'])
+        return [{'id': key, 'title': package[0], 'case_id': opened.get(key)}
+                for key, package in SAMPLE_PACKAGES.items()]
+
+    @app.post('/api/sample-datasets/{dataset}/open')
+    def open_sample_dataset(dataset: str, u=Depends(user)):
+        if dataset not in SAMPLE_PACKAGES:
+            raise HTTPException(404, 'Sample dataset unavailable')
+        existing = ledger.workspace_sample_cases(u['name'], u['cases']).get(dataset)
+        if existing:
+            return {'case_id': existing}
+        case_id = f"DEMO-{dataset.replace('_', '-').upper()}-{token_hex(6).upper()}"
+        try:
+            _, sources, actor = sample_case_sources(case_id, dataset)
+            return {'case_id': ledger.open_sample_case(u['name'], dataset, case_id, sources, actor)}
+        except PermissionError as exc:
+            raise HTTPException(403, str(exc)) from None
+        except OSError:
+            raise HTTPException(503, 'The bundled sample files or local text model are unavailable.') from None
 
     @app.post('/api/cases/{case_id}/load-sample')
     def load_sample_endpoint(case_id:str,dataset:str|None='the_exchange',u=Depends(user)):
@@ -461,7 +481,7 @@ def create_app(store=None):
 
     @app.get('/api/templates')
     def get_templates(case:str|None=None):
-        samples_dir = Path(__file__).resolve().parents[1] / 'data/sample_datasets'
+        samples_dir = PROJECT_ROOT / 'data/sample_datasets'
         court_f = samples_dir / 'court_proceedings_sample.json'
         wires_f = samples_dir / 'financial_wires_sample.csv'
         crime_f = samples_dir / 'crime_records_sample.csv'
@@ -570,14 +590,15 @@ def create_app(store=None):
             raise HTTPException(422, str(exc)) from exc
 
     @app.get('/api/evidence/{eid}/source-page')
-    def document_source_page(eid:str,u=Depends(user)):
+    def document_source_page(eid:str,highlight_row:bool=False,u=Depends(user)):
         try:
             item = ledger.evidence(eid, u['cases'])
             locator = item['source_locator']
             if not locator.get('text_method'):
                 raise KeyError(eid)
             _, content = ledger.source(item['source_id'], u['cases'])
-            image = render_source_page(content, locator['page'])
+            highlight = locator if highlight_row and 'call_observation' in item else None
+            image = render_source_page(content, locator['page'], highlight=highlight)
         except KeyError as exc:
             raise HTTPException(404, 'Source page unavailable') from exc
         except ValueError as exc:
@@ -857,10 +878,24 @@ def create_app(store=None):
     @app.get('/api/timeline')
     def timeline(case:str|None=None,u=Depends(user)):
         g=graph(u,case);names={n['id']:n['label'] for n in g['nodes']}
-        events=[{'id':n['id'],'label':n['label'],'event_time':n['attrs']['event_time'],
-                 'time_basis':n['attrs'].get('time_basis'),'evidence_ids':n['evidence_ids']}
-                for n in g['nodes'] if n['attrs'].get('event_time')]
-        events += [{'id':e['id'],'label':f"Call: {names[e['source']]} → {names[e['target']]}",'event_time':e['attrs']['event_time'],'evidence_ids':e['evidence_ids']} for e in g['edges'] if e['type']=='COMMUNICATED_WITH' and e['attrs'].get('event_time')]
+        events = []
+        for node in g['nodes']:
+            attrs = node['attrs']
+            if not attrs.get('event_time'):
+                continue
+            event = {'id': node['id'], 'label': node['label'], 'event_time': attrs['event_time'],
+                     'time_basis': attrs.get('time_basis'), 'evidence_ids': node['evidence_ids']}
+            if node['type'] == 'Transaction':
+                event.update(kind='transaction', amount=attrs.get('amount_paid'),
+                             currency=attrs.get('payment_currency'))
+            events.append(event)
+        for edge in g['edges']:
+            attrs = edge['attrs']
+            if edge['type'] == 'COMMUNICATED_WITH' and attrs.get('event_time'):
+                events.append({'id': edge['id'], 'kind': 'call',
+                               'label': f"Call: {names[edge['source']]} → {names[edge['target']]}",
+                               'event_time': attrs['event_time'], 'time_basis': attrs.get('time_basis'),
+                               'evidence_ids': edge['evidence_ids']})
         if case:
             for row in ledger.location_evidence(case):
                 if 'location_observation' in row:
@@ -909,14 +944,18 @@ def create_app(store=None):
     @app.get('/api/places/{case_id}/{evidence_id}/matches')
     def document_place_matches(case_id: str, evidence_id: str, u=Depends(user)):
         item = scoped_place(case_id, evidence_id, u)
-        return JSONResponse(lookup_place(item['document_place']['text']), headers={'Cache-Control': 'no-store'})
+        place = item['document_place']
+        query = ', '.join([place['text'], *place.get('address_context', [])])
+        return JSONResponse(lookup_place(query), headers={'Cache-Control': 'no-store'})
 
     @app.put('/api/places/{case_id}/{evidence_id}')
     def review_place(case_id: str, evidence_id: str, body: PlaceReview, u=Depends(user)):
         item = scoped_place(case_id, evidence_id, u)
         match = person = None
         if body.status == 'confirmed':
-            match = next((value for value in lookup_place(item['document_place']['text']) if value['id'] == body.match_id), None)
+            place = item['document_place']
+            query = ', '.join([place['text'], *place.get('address_context', [])])
+            match = next((value for value in lookup_place(query) if value['id'] == body.match_id), None)
             if not match:
                 raise HTTPException(422, 'Choose a current place match for this source.')
             if body.person_id:
@@ -1164,8 +1203,8 @@ def create_app(store=None):
         return Response(json.dumps(data,indent=2),media_type='application/json',headers={'Content-Disposition':'attachment; filename="investigator-review.json"'})
 
     dist_candidates = [
-        Path(__file__).resolve().parents[1] / 'frontend/dist',
-        Path(__file__).resolve().parents[1] / 'dist',
+        PROJECT_ROOT / 'frontend/dist',
+        PROJECT_ROOT / 'dist',
         Path.cwd() / 'frontend/dist',
         Path.cwd() / 'dist'
     ]

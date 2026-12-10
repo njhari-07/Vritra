@@ -12,8 +12,7 @@ function SourceDetails({ evidence, api, token, downloadOriginal }) {
   const locator = evidence.source_locator ?? {};
   const statement = method === 'bank-statement-row';
   const documentPreview = Boolean(locator.text_method);
-  const location = evidence.dataset_id === 'synthetic-location';
-  const type = statement ? 'Statement row' : evidence.dataset_id === 'court-judgment' ? 'Legal mention' : 'Source evidence';
+  const type = statement ? 'Statement row' : method === 'en_legal_ner_sm' ? 'Legal mention' : 'Source evidence';
   const sourceCoordinates = [
     locator.page != null && `Page ${locator.page}`,
     locator.sheet && `Sheet ${locator.sheet}`,
@@ -46,7 +45,7 @@ function SourceDetails({ evidence, api, token, downloadOriginal }) {
       <h4>Source excerpt</h4>
       <blockquote>{evidence.passage}</blockquote>
     </div>}
-    {(statement || location || documentPreview) && <div className="evidence-source-actions">
+    {evidence.source_id && <div className="evidence-source-actions">
       <Button size="sm" variant="outline" onClick={() => downloadOriginal(evidence)}>{downloadLabel}</Button>
       {documentPreview && <SourcePage evidence={evidence} token={token} />}
     </div>}
@@ -68,7 +67,8 @@ export default function EvidenceDrawer({ selected, ev, closeRef, onClose, onEvid
       <div>
         <p className="eyebrow">Evidence detail</p>
         <h2>{selected.title && selected.name ? `${selected.title} · ${selected.name}`
-          : selected.label || selected.left_name || selected.name || selected.title || 'Finding for review'}</h2>
+          : selected.left_name && selected.right_name ? `${selected.left_name} ↔ ${selected.right_name}`
+            : selected.label || selected.name || selected.title || 'Finding for review'}</h2>
       </div>
       <Button type="button" size="icon" variant="ghost" ref={closeRef} onClick={onClose} aria-label="Close evidence panel">
         <X aria-hidden="true" />
@@ -84,9 +84,10 @@ export default function EvidenceDrawer({ selected, ev, closeRef, onClose, onEvid
             title={id} onClick={() => onEvidenceLoad(id)}>Source {index + 1}</Button>)}
         </div>
       </section>}
-      {ev && <SourceDetails key={ev.id} evidence={ev} api={api} token={token} downloadOriginal={downloadOriginal} />}
+      {!sourceIds.length && !ev && <p>No source references are available for this selection.</p>}
+      {ev && <SourceDetails key={`source:${ev.id}`} evidence={ev} api={api} token={token} downloadOriginal={downloadOriginal} />}
       {ev?.dataset_id === 'court-judgment' && ev.extraction_method === 'en_legal_ner_sm' &&
-        <JudgmentReview key={ev.id} evidenceId={ev.id} api={api} />}
+        <JudgmentReview key={`review:${ev.id}`} evidenceId={ev.id} api={api} />}
       {selected.behavior_score != null && <p>
         Model score · {selected.behavior_score.toFixed(4)} <small>{selected.score_scope}</small>
       </p>}
@@ -100,10 +101,11 @@ export default function EvidenceDrawer({ selected, ev, closeRef, onClose, onEvid
       </details>}
       {selected.category && <section className="evidence-references">
         <h3>Record your review</h3>
+        {selected.review?.reason && <p>Saved rationale · {selected.review.reason}</p>}
         <div>
-          <Button size="sm" onClick={() => onReview(selected, 'relevant')}>Relevant</Button>
-          <Button size="sm" variant="outline" onClick={() => onReview(selected, 'not_relevant')}>Not relevant</Button>
-          <Button size="sm" variant="outline" onClick={() => onReview(selected, 'insufficient_evidence')}>Insufficient evidence</Button>
+          <Button size="sm" aria-pressed={selected.review_state === 'relevant'} onClick={() => onReview(selected, 'relevant')}>Relevant</Button>
+          <Button size="sm" variant="outline" aria-pressed={selected.review_state === 'not_relevant'} onClick={() => onReview(selected, 'not_relevant')}>Not relevant</Button>
+          <Button size="sm" variant="outline" aria-pressed={selected.review_state === 'insufficient_evidence'} onClick={() => onReview(selected, 'insufficient_evidence')}>Insufficient evidence</Button>
         </div>
       </section>}
     </div>
