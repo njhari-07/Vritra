@@ -1,4 +1,5 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
+import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 
 const vertexShader = `
@@ -22,6 +23,8 @@ const vertexShader = `
 `;
 
 const fragmentShader = `
+  uniform vec3 tint;
+  uniform float strength;
   varying float brightness;
   varying float glint;
 
@@ -33,13 +36,14 @@ const fragmentShader = `
     float flare = 1.0 - smoothstep(outline * 0.62, outline, distanceFromCenter);
     float star = mix(1.0 - smoothstep(0.12, 1.0, distanceFromCenter), flare, smoothstep(0.12, 0.55, glint));
     float opacity = star * brightness;
-    gl_FragColor = vec4(0.84, 0.91, 1.0, min(opacity, 1.0));
+    gl_FragColor = vec4(tint, min(opacity * strength, 1.0));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
 `;
 
-export default function TwinklingStars({ animate }) {
+// tint/strength: pale blue on the dark theme; dim slate specks on the light theme.
+export default function TwinklingStars({ animate, tint = '#D6E8FF', strength = 1 }) {
   const material = useRef();
   const { positions, intervals } = useMemo(() => {
     const count = 1400;
@@ -55,7 +59,8 @@ export default function TwinklingStars({ animate }) {
     }
     return { positions, intervals };
   }, []);
-  const uniforms = useMemo(() => ({ time: { value: 0 }, pixelRatio: { value: 1 } }), []);
+  const uniforms = useMemo(() => ({ time: { value: 0 }, pixelRatio: { value: 1 }, tint: { value: new THREE.Color(tint) }, strength: { value: strength } }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { uniforms.tint.value.set(tint); uniforms.strength.value = strength; }, [uniforms, tint, strength]);
 
   useFrame(({ clock, gl }) => {
     if (!material.current) return;

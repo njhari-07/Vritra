@@ -17,13 +17,13 @@
 
 /* play / scrub bar */
 .g3d-timebar { position: absolute; left: 12px; right: 12px; bottom: 34px; display: flex; align-items: center; gap: 14px;
-  padding: 8px 14px; border-radius: 14px; background: rgb(10 16 32 / 78%); border: 1px solid #233350;
+  padding: 8px 14px; border-radius: 14px; background: rgb(10 16 32 / 78%); border: 1px solid #1F2D40;
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .g3d-play { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer; color: #fff; font-size: 13px;
-  background: linear-gradient(135deg, #5AA9FF, #8a6bff); box-shadow: 0 0 16px rgb(90 169 255 / 55%); }
-.g3d-timebar input[type='range'] { flex: 1; min-width: 0; accent-color: #5AA9FF; cursor: pointer; }
+  background: linear-gradient(135deg, #38BDF8, #8a6bff); box-shadow: 0 0 16px rgb(90 169 255 / 55%); }
+.g3d-timebar input[type='range'] { flex: 1; min-width: 0; accent-color: #38BDF8; cursor: pointer; }
 .g3d-timeread { flex: none; min-width: 150px; text-align: right; }
-.g3d-timeread b { display: block; font-size: 15px; font-weight: 700; color: #EDF2FA; font-variant-numeric: tabular-nums; }
+.g3d-timeread b { display: block; font-size: 15px; font-weight: 700; color: #E6EDF5; font-variant-numeric: tabular-nums; }
 .g3d-timeread small { font-size: 11px; color: #8D87B3; }
 
 /* "scroll to travel through time" hint, fades after the first scroll */
@@ -41,6 +41,6 @@
 
 /* entity-type chips show a small picture of the icon (from entityIcons.js) */
 .g3d-chip-ico { width: 18px; height: 18px; border-radius: 5px; object-fit: cover; flex: none;
-  border: 1px solid var(--chip, #5AA9FF); box-shadow: 0 0 6px color-mix(in srgb, var(--chip, #5AA9FF) 45%, transparent); }
+  border: 1px solid var(--chip, #38BDF8); box-shadow: 0 0 6px color-mix(in srgb, var(--chip, #38BDF8) 45%, transparent); }
 .g3d-chip:not(.on) .g3d-chip-ico { opacity: 0.45; filter: grayscale(0.7); box-shadow: none; }
 }

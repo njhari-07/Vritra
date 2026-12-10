@@ -1938,7 +1938,7 @@ button, input:not([type='range']), select { min-height: 36px; }
 .login .clerk-user-slot { margin: 0 0 0 auto; }
 .dev-auth-chip { font-family: var(--font-mono); font-size: 10.5px; color: var(--accent-amber); border: 1px dashed currentColor; border-radius: var(--radius-full); padding: 3px 9px; }
 
-.login-stage { position: relative; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 0; background: #0A1020; overflow: hidden; }
+.login-stage { position: relative; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 0; background: #070B12; overflow: hidden; }
 .login-stage-bg { position: absolute; inset: 0; opacity: 0.9; }
 .login-stage .login { margin: 0 auto; z-index: 1; backdrop-filter: blur(14px); }
 .dark-theme.login, .login-stage .dark-theme.login { background: rgba(15, 23, 42, 0.72); border-color: rgba(56, 189, 248, 0.22); box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.75); }
@@ -1950,8 +1950,8 @@ button, input:not([type='range']), select { min-height: 36px; }
 .view-switch button { border: 0; background: transparent; color: var(--text-muted); padding: 6px 14px; border-radius: var(--radius-full); font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: none; }
 .view-switch button.active { background: var(--bg-surface); color: var(--accent-cyan); box-shadow: var(--shadow-sm); }
 
-.g3d { position: relative; width: 100%; border-radius: var(--radius-lg); overflow: hidden; background: #0A1020; border: 1px solid rgba(56, 189, 248, 0.16); }
-.g3d-empty { display: flex; align-items: center; justify-content: center; border-radius: var(--radius-lg); background: #0A1020; color: #94a3b8; font-size: 13px; }
+.g3d { position: relative; width: 100%; border-radius: var(--radius-lg); overflow: hidden; background: #070B12; border: 1px solid rgba(56, 189, 248, 0.16); }
+.g3d-empty { display: flex; align-items: center; justify-content: center; border-radius: var(--radius-lg); background: #070B12; color: #94a3b8; font-size: 13px; }
 .g3d-toolbar { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; pointer-events: none; }
 .g3d-chips, .g3d-actions { display: flex; gap: 6px; flex-wrap: wrap; pointer-events: auto; }
 .g3d-chip {
@@ -2055,95 +2055,70 @@ button, input:not([type='range']), select { min-height: 36px; }
 
 
 /* ==========================================================================
-   "Case File Night" (dark theme). Last in the file so it wins over the
-   earlier dark palettes. Gold = evidence and primary actions, blue = people,
-   links and focus, coral = money loops only, teal = verified, violet = review.
+   Case palette (approved handoff). Last in the file so it wins over the earlier palettes.
+   The legacy variables read the --lab-* tokens from index.css, so light and dark
+   both come from one place. Amber = primary actions, links, selection and focus;
+   blue = accounts; teal = metrics and verified; violet = review; rose = money loops only.
    ========================================================================== */
+:root, .dark-theme, body.dark-theme {
+  --bg-app: var(--lab-bg);
+  --bg-surface: var(--lab-surface);
+  --bg-surface-elevated: var(--lab-raised);
+  --bg-subtle: var(--lab-subtle);
+  --bg-card: var(--lab-surface);
+  --border-subtle: var(--lab-line);
+  --border-strong: var(--lab-line-2);
+  --border-focus: var(--lab-accent);
+  --text-primary: var(--lab-ink);
+  --text-secondary: var(--lab-ink-2);
+  --text-muted: var(--lab-ink-3);
+  --text-inverted: var(--lab-on-cta);
+  --accent-cyan: var(--lab-accent);
+  --accent-blue: var(--lab-account);
+  --accent-emerald: var(--lab-signal);
+  --accent-amber: var(--lab-accent);
+  --accent-rose: var(--lab-rose);
+  --accent-purple: var(--lab-violet);
+  --shadow-glow: 0 0 20px -4px color-mix(in srgb, var(--lab-accent) 28%, transparent);
+}
+:root { --primary-fill: var(--lab-cta); --primary-fill-hover: #F6C76A; --primary-ink: var(--lab-on-cta); }
 .dark-theme, body.dark-theme {
   color-scheme: dark;
-  --bg-app: #0A1020;
-  --bg-surface: #131E35;
-  --bg-surface-elevated: #18264A;
-  --bg-subtle: #1A2843;
-  --bg-card: #131E35;
-  --border-subtle: #233350;
-  --border-strong: #34476B;
-  --border-focus: #5AA9FF;
-  --text-primary: #EDF2FA;
-  --text-secondary: #C9C3E8;
-  --text-muted: #A59FC4;
-  --text-inverted: #0A1020;
-  --accent-cyan: #5AA9FF;
-  --accent-blue: #5AA9FF;
-  --accent-emerald: #3DD6B5;
-  --accent-amber: #F2B544;
-  --accent-rose: #FF6B5B;
-  --accent-purple: #A98BFF;
-  --shadow-glow: 0 0 24px -4px rgb(90 169 255 / 35%);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
 }
 h1, h2, h3, .wordmark { letter-spacing: -0.03em; }
-.dark-theme .btn-train-primary, .dark-theme .login form button { background: #F2B544; color: #0A1020; }
-.dark-theme .btn-train-primary:hover, .dark-theme .login form button:hover { background: #F6C76A; }
-.dark-theme header { background: rgb(10 16 32 / 85%); }
-.dark-theme .sidebar nav button.active { background: rgb(90 169 255 / 12%); color: #EDF2FA; border-color: rgb(90 169 255 / 35%); }
-.dark-theme .brand-mark { filter: drop-shadow(0 0 8px rgba(90, 169, 255, 0.25)); }
-.dark-theme .panel { transition: border-color .3s, box-shadow .3s; }
-.dark-theme .panel:hover { border-color: #34476B; }
-.dark-theme.login, .login-stage .dark-theme.login { background: rgb(19 30 53 / 78%); border-color: #233350; box-shadow: 0 30px 80px -20px rgb(0 0 0 / 70%); }
-.g3d { border-color: #233350; }
-.g3d-chip { background: rgb(10 16 32 / 75%); border-color: #233350; color: #A59FC4; }
-.g3d-chip.on, .g3d-chip:hover { color: #EDF2FA; }
-.g3d-card { background: rgb(10 16 32 / 85%); border-color: rgb(90 169 255 / 35%); }
-.g3d-card button { color: #5AA9FF; border-color: rgb(90 169 255 / 40%); }
-.g3d-navpad { background: rgb(10 16 32 / 88%); border-color: rgb(90 169 255 / 35%); }
-.g3d-nav-btn { background: rgb(19 30 53 / 85%); border-color: #233350; color: #A59FC4; }
-.g3d-nav-btn:hover { background: rgb(90 169 255 / 25%); color: #EDF2FA; border-color: #5AA9FF; box-shadow: 0 0 10px rgb(90 169 255 / 35%); }
-.g3d-hint { color: #8D87B3; }
-.g3d-loop-note { color: #FF6B5B; }
-.g3d-label-selected, .g3d-label-hover { background: rgb(10 16 32 / 85%); border-color: rgb(90 169 255 / 40%); }
-.view-switch button.active { color: #F2B544; }
-.dark-theme .btn-tmpl { background: transparent; color: #EDF2FA; border: 1px solid #233350; }
-.dark-theme .btn-tmpl:hover { border-color: #5AA9FF; }
 
-/* ==========================================================================
-   "Case File Night" light counterpart. Same meanings as the dark theme, with
-   accents darkened so text meets 4.5:1 on white: gold #9A6400 (evidence
-   text; gold fills keep #F2B544 with navy text), blue #1F64C8, coral #C8372A
-   (money loops only), teal #0B7F69, violet #6A47D1.
-   ========================================================================== */
-:root {
-  --bg-app: #F3F5FA;
-  --bg-surface: #FFFFFF;
-  --bg-surface-elevated: #FFFFFF;
-  --bg-subtle: #E9EDF5;
-  --bg-card: #FFFFFF;
-  --border-subtle: #D6DCE8;
-  --border-strong: #B9C2D4;
-  --border-focus: #1F64C8;
-  --text-primary: #0A1020;
-  --text-secondary: #3A4566;
-  --text-muted: #5D6787;
-  --text-inverted: #FFFFFF;
-  --accent-cyan: #1F64C8;
-  --accent-blue: #1F64C8;
-  --accent-emerald: #0B7F69;
-  --accent-amber: #9A6400;
-  --accent-rose: #C8372A;
-  --accent-purple: #6A47D1;
-  --shadow-glow: 0 0 20px -4px rgb(31 100 200 / 25%);
-}
-.shell:not(.dark-theme) .btn-train-primary,
-.login:not(.dark-theme) form button { background: #F2B544; color: #0A1020; }
-.shell:not(.dark-theme) .btn-train-primary:hover,
-.login:not(.dark-theme) form button:hover { background: #E5A52E; }
-.shell:not(.dark-theme) header { background: rgb(243 245 250 / 88%); }
-.shell:not(.dark-theme) .sidebar nav button.active { background: rgb(31 100 200 / 9%); color: #0A1020; border-color: rgb(31 100 200 / 30%); }
-.shell:not(.dark-theme) .brand-mark, .login:not(.dark-theme) .brand-mark { filter: drop-shadow(0 0 6px rgba(31, 100, 200, 0.15)); }
-.shell:not(.dark-theme) .btn-tmpl { background: transparent; color: #0A1020; border: 1px solid #D6DCE8; }
-.shell:not(.dark-theme) .btn-tmpl:hover { border-color: #1F64C8; }
-.shell:not(.dark-theme) .view-switch button.active { color: #9A6400; }
-.shell:not(.dark-theme) .dev-auth-chip { color: #9A6400; }
-.login-stage .login:not(.dark-theme) { background: rgb(255 255 255 / 92%); border-color: #D6DCE8; }
+/* Primary actions: amber fill in both themes. */
+:root .btn-train-primary, :root .login form button { background: var(--primary-fill); color: var(--primary-ink); }
+:root .btn-train-primary:hover, :root .login form button:hover { background: var(--primary-fill-hover); }
+.dark-theme header { background: rgb(10 18 16 / 82%); }
+.shell:not(.dark-theme) header { background: rgb(243 240 230 / 85%); }
+.dark-theme .sidebar nav button.active { background: rgb(242 181 68 / 11%); color: var(--lab-ink); border-color: rgb(242 181 68 / 32%); }
+.shell:not(.dark-theme) .sidebar nav button.active { background: rgb(138 90 6 / 8%); color: var(--lab-ink); border-color: rgb(138 90 6 / 28%); }
+.dark-theme .brand-mark { filter: drop-shadow(0 0 8px rgb(242 181 68 / 22%)); }
+.shell:not(.dark-theme) .brand-mark, .login:not(.dark-theme) .brand-mark { filter: none; }
+.dark-theme .panel { transition: border-color .3s, box-shadow .3s; }
+.dark-theme .panel:hover { border-color: var(--lab-line-2); }
+.dark-theme.login, .login-stage .dark-theme.login { background: rgb(14 25 21 / 80%); border-color: var(--lab-line); box-shadow: 0 30px 80px -20px rgb(0 0 0 / 70%); }
+.login-stage .login:not(.dark-theme) { background: rgb(251 250 245 / 92%); border-color: var(--lab-line); box-shadow: 0 30px 80px -24px rgb(15 23 42 / 22%); }
+.login-stage { background: var(--lab-bg); }
+.btn-tmpl { background: transparent; color: var(--lab-ink); border: 1px solid var(--lab-line); }
+.btn-tmpl:hover { border-color: var(--lab-accent); }
+.view-switch button.active { color: var(--lab-accent); }
+.dev-auth-chip { color: var(--lab-accent); }
+
+/* The 3D graph canvas stays dark in both themes, so its overlays use fixed dark-lab colours. */
+.g3d { border-color: var(--lab-line); }
+.g3d-chip { background: rgb(7 11 18 / 75%); border-color: #1F2D40; color: #8A9BB0; }
+.g3d-chip.on, .g3d-chip:hover { color: #E6EDF5; }
+.g3d-card { background: rgb(7 11 18 / 85%); border-color: rgb(56 189 248 / 35%); }
+.g3d-card button { color: #38BDF8; border-color: rgb(56 189 248 / 40%); }
+.g3d-navpad { background: rgb(7 11 18 / 88%); border-color: rgb(56 189 248 / 35%); }
+.g3d-nav-btn { background: rgb(14 22 34 / 85%); border-color: #1F2D40; color: #8A9BB0; }
+.g3d-nav-btn:hover { background: rgb(56 189 248 / 22%); color: #E6EDF5; border-color: #38BDF8; box-shadow: 0 0 10px rgb(56 189 248 / 35%); }
+.g3d-hint { color: #6E8098; }
+.g3d-loop-note { color: #FB7185; }
+.g3d-label-selected, .g3d-label-hover { background: rgb(7 11 18 / 85%); border-color: rgb(56 189 248 / 40%); }
 
 /* ==========================================================================
    Hover and focus: always show where the cursor is.
@@ -2152,18 +2127,18 @@ h1, h2, h3, .wordmark { letter-spacing: -0.03em; }
    Kept last in the file so it wins over the earlier rules that removed hover effects.
    ========================================================================== */
 .shell {
-  --hover-tint: rgb(31 100 200 / 7%);
-  --hover-line: rgb(31 100 200 / 45%);
-  --hover-glow: 0 0 0 1px rgb(31 100 200 / 18%), 0 10px 26px -14px rgb(31 100 200 / 45%);
-  --hover-text: #0A1020;
-  --focus-ring: #1F64C8;
+  --hover-tint: rgb(138 90 6 / 7%);
+  --hover-line: rgb(138 90 6 / 42%);
+  --hover-glow: 0 0 0 1px rgb(138 90 6 / 14%), 0 10px 26px -14px rgb(90 70 20 / 35%);
+  --hover-text: var(--lab-ink);
+  --focus-ring: var(--lab-accent);
 }
 .shell.dark-theme {
-  --hover-tint: rgb(90 169 255 / 10%);
-  --hover-line: rgb(90 169 255 / 60%);
-  --hover-glow: 0 0 0 1px rgb(90 169 255 / 22%), 0 12px 30px -12px rgb(90 169 255 / 50%);
-  --hover-text: #EDF2FA;
-  --focus-ring: #5AA9FF;
+  --hover-tint: rgb(242 181 68 / 8%);
+  --hover-line: rgb(242 181 68 / 50%);
+  --hover-glow: 0 0 0 1px rgb(242 181 68 / 18%), 0 12px 30px -12px rgb(242 181 68 / 35%);
+  --hover-text: var(--lab-ink);
+  --focus-ring: var(--lab-accent);
 }
 
 /* Smooth, quick transitions on everything that reacts. */
@@ -2181,7 +2156,7 @@ h1, h2, h3, .wordmark { letter-spacing: -0.03em; }
   box-shadow: inset 3px 0 0 var(--focus-ring);
 }
 .shell .sidebar nav button:hover:not(.active) .nav-icon { color: var(--focus-ring); }
-.shell .sidebar nav button.active { box-shadow: inset 3px 0 0 #F2B544; }
+.shell .sidebar nav button.active { box-shadow: inset 3px 0 0 var(--lab-accent); }
 
 /* Cards and panels lift slightly and pick up a blue edge. */
 .shell .stats > div:hover,
@@ -2212,16 +2187,16 @@ h1, h2, h3, .wordmark { letter-spacing: -0.03em; }
 }
 /* Reset is destructive: it warms up in red instead of blue. */
 .shell .btn-reset-case:hover:not(:disabled) {
-  background: rgb(255 107 91 / 12%);
-  border-color: rgb(255 107 91 / 60%);
-  box-shadow: 0 10px 26px -14px rgb(255 107 91 / 55%);
+  background: color-mix(in srgb, var(--lab-rose) 12%, transparent);
+  border-color: color-mix(in srgb, var(--lab-rose) 60%, transparent);
+  box-shadow: 0 10px 26px -14px color-mix(in srgb, var(--lab-rose) 55%, transparent);
   opacity: 1;
 }
-/* Primary gold actions brighten and glow gold. */
+/* Primary actions brighten and glow amber. */
 .shell :is(.btn-train-primary, .record-primary):hover:not(:disabled) {
-  background: #F6C76A;
-  color: #0A1020;
-  box-shadow: 0 10px 26px -10px rgb(242 181 68 / 65%);
+  background: var(--primary-fill-hover);
+  color: var(--primary-ink);
+  box-shadow: 0 10px 26px -10px color-mix(in srgb, var(--lab-accent) 60%, transparent);
   opacity: 1;
   transform: translateY(-1px);
 }

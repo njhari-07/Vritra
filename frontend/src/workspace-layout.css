@@ -1,0 +1,144 @@
+/* Workspace frame (approved handoff): top navigation bar + compact page header.
+   Replaces the old left sidebar. Colours come from the --lab-* palette in index.css.
+   Legacy style.css styles every <button> and <header>, so these rules reset what they need. */
+
+.shell.ws-top { --rail-width: 0px; --workspace-gutter: clamp(16px, 2.2vw, 32px); }
+.shell.ws-top .workspace { margin-left: 0; width: 100%; padding-bottom: 40px; }
+
+/* Zero-specificity reset, so each control's own class below always wins. */
+:where(.ws-topbar, .ws-pagehead) button {
+  appearance: none; margin: 0; min-height: 0; box-shadow: none; transform: none;
+  font-family: inherit; letter-spacing: normal; text-transform: none; cursor: pointer;
+}
+:where(.ws-topbar, .ws-pagehead) button:hover { transform: none; }
+:where(.ws-topbar, .ws-pagehead) button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ---------- top bar ---------- */
+.workspace > header.ws-topbar {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; gap: 14px; flex-wrap: nowrap;
+  margin: 0 calc(-1 * var(--workspace-gutter)) 0;
+  padding: 12px var(--workspace-gutter);
+  background: color-mix(in srgb, var(--lab-bg) 84%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--lab-line);
+}
+.ws-brand {
+  display: inline-flex; align-items: center; gap: 10px; flex: none;
+  font-family: var(--font-display); font-size: 19px; font-weight: 700; letter-spacing: .06em;
+  color: var(--lab-ink); text-decoration: none;
+}
+.ws-tabs { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.ws-tabs::-webkit-scrollbar { display: none; }
+.ws-top .ws-tabs button {
+  flex: none; padding: 8px 11px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--lab-ink-2); font-size: 13px; font-weight: 600; white-space: nowrap;
+  transition: color .15s ease, background-color .15s ease;
+}
+.ws-top .ws-tabs button:hover { color: var(--lab-ink); background: color-mix(in srgb, var(--lab-ink) 6%, transparent); }
+.ws-top .ws-tabs button.active { color: var(--lab-accent); background: color-mix(in srgb, var(--lab-cta) 16%, transparent); }
+.dark-theme .ws-tabs button.active { background: color-mix(in srgb, var(--lab-cta) 14%, transparent); }
+
+.ws-topbar-end { display: flex; align-items: center; gap: 10px; flex: none; }
+.ws-theme { display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px; border: 1px solid var(--lab-line); background: var(--lab-surface); }
+.ws-top .ws-theme button {
+  display: grid; place-items: center; width: 34px; height: 30px; padding: 0; border: 0; border-radius: 999px;
+  background: transparent; color: var(--lab-ink-3);
+}
+.ws-top .ws-theme button[aria-pressed="true"] { background: var(--lab-subtle); color: var(--lab-ink); box-shadow: 0 1px 2px rgb(0 0 0 / 12%); }
+.dark-theme .ws-theme button[aria-pressed="true"] { background: var(--lab-line-2); }
+.ws-top .ws-pill {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 15px;
+  border: 1px solid var(--lab-line-2); border-radius: 999px; background: var(--lab-surface);
+  color: var(--lab-ink); font-size: 13.5px; font-weight: 700; white-space: nowrap;
+}
+.ws-top .ws-pill:hover:not(:disabled) { border-color: var(--lab-accent); background: var(--lab-surface); }
+
+/* account + case-actions menus */
+.ws-account { position: relative; }
+.ws-menu.ws-menu-left { left: 0; right: auto; min-width: 190px; padding: 6px; gap: 2px; }
+.ws-top .ws-menu.ws-menu-left button {
+  display: flex; align-items: center; gap: 10px; justify-self: stretch; width: 100%; padding: 9px 10px;
+  border: 0; border-radius: 9px; background: transparent; color: var(--lab-ink); font-size: 13px; font-weight: 500; text-align: left;
+}
+.ws-top .ws-menu.ws-menu-left button:hover:not(:disabled) { background: var(--lab-subtle); color: var(--lab-ink); }
+.ws-top .ws-menu.ws-menu-left button.danger:hover:not(:disabled) { color: var(--lab-rose); }
+.ws-top .ws-avatar {
+  display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border-radius: 50%;
+  border: 1px solid var(--lab-line-2); background: var(--lab-subtle); color: var(--lab-ink);
+  font-family: var(--font-display); font-size: 13px; font-weight: 700;
+}
+.ws-menu {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; display: grid; gap: 10px; min-width: 240px;
+  padding: 14px; border-radius: 14px; border: 1px solid var(--lab-line); background: var(--lab-raised);
+  box-shadow: 0 20px 40px -20px rgb(0 0 0 / 45%); font-size: 13px; color: var(--lab-ink-2);
+}
+.ws-menu b { color: var(--lab-ink); font-size: 14px; }
+.ws-menu .clerk-user-slot { margin: 0; }
+.ws-menu-live { display: inline-flex; align-items: center; gap: 7px; }
+.ws-menu-live i { width: 7px; height: 7px; border-radius: 50%; background: var(--lab-signal); }
+.ws-top .ws-menu button {
+  justify-self: start; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--lab-line-2);
+  background: transparent; color: var(--lab-ink); font-size: 13px; font-weight: 600;
+}
+.ws-top .ws-menu button:hover { border-color: var(--lab-rose); color: var(--lab-rose); background: transparent; }
+
+/* ---------- page header ---------- */
+.ws-pagehead {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 14px 22px;
+  margin: 0 calc(-1 * var(--workspace-gutter)) 18px; padding: 18px var(--workspace-gutter) 16px;
+  border-bottom: 1px solid var(--lab-line);
+}
+.ws-pagehead-main { display: grid; gap: 6px; min-width: 0; }
+.ws-title-row { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.ws-title-row h1 { margin: 0; font-family: var(--font-display); font-size: clamp(26px, 2.6vw, 34px); line-height: 1.1; letter-spacing: -.03em; color: var(--lab-ink); }
+.ws-pagehead-main > p { margin: 0; font-size: 13.5px; color: var(--lab-ink-2); }
+.ws-top .ws-case-select {
+  min-height: 34px; padding: 0 28px 0 12px; border-radius: 10px; border: 1px solid var(--lab-line-2);
+  background-color: var(--lab-surface); color: var(--lab-ink);
+  font-family: var(--font-mono); font-size: 12.5px; font-weight: 500; width: auto; max-width: 210px;
+}
+.ws-status { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 500; color: var(--lab-ink-2); }
+.ws-status i { width: 8px; height: 8px; border-radius: 50%; background: var(--lab-ink-4); }
+.ws-status.on i { background: var(--lab-signal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lab-signal) 20%, transparent); }
+.ws-top .ws-icon-btn {
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 9px;
+  border: 1px solid var(--lab-line); background: transparent; color: var(--lab-ink-2);
+}
+.ws-top .ws-icon-btn:hover:not(:disabled) { color: var(--lab-ink); border-color: var(--lab-accent); background: transparent; }
+.ws-top .ws-icon-btn.danger:hover:not(:disabled) { color: var(--lab-rose); border-color: var(--lab-rose); }
+.ws-spin { animation: ws-spin 1s linear infinite; }
+@keyframes ws-spin { to { transform: rotate(360deg); } }
+
+.ws-pagehead-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ws-top .ws-cta {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 20px; border: 0; border-radius: 999px;
+  background: var(--lab-cta); color: var(--lab-on-cta); font-size: 14px; font-weight: 700; white-space: nowrap;
+  transition: box-shadow .2s ease, filter .2s ease;
+}
+.ws-top .ws-cta:hover:not(:disabled) { background: var(--lab-cta); filter: brightness(1.05); box-shadow: 0 0 0 5px rgb(242 181 68 / 18%); }
+.ws-top .ws-pagehead .ws-pill { min-height: 42px; }
+
+/* Stats drop below the title when the row gets tight. */
+@media (max-width: 1320px) {
+  .ws-pagehead { grid-template-columns: minmax(0, 1fr) auto; }
+  .ws-pagehead > .fr-stats { grid-row: 2; grid-column: 1 / -1; }
+}
+/* Tabs get their own row before they would be cut off. */
+@media (max-width: 1360px) {
+  .workspace > header.ws-topbar { flex-wrap: wrap; row-gap: 8px; }
+  .ws-brand { order: 1; }
+  .ws-topbar-end { order: 2; margin-left: auto; }
+  .ws-tabs { order: 3; flex-basis: 100%; }
+}
+/* Phones: everything stacks, actions get their own row. */
+@media (max-width: 720px) {
+  .ws-pagehead { grid-template-columns: minmax(0, 1fr); }
+  .ws-pagehead > .fr-stats { grid-row: auto; grid-column: auto; }
+  .ws-pagehead-actions { justify-content: flex-start; }
+}
+@media (max-width: 900px) {
+  .workspace > header.ws-topbar { flex-wrap: wrap; }
+  .ws-tabs { order: 3; flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .ws-spin { animation: none; } }

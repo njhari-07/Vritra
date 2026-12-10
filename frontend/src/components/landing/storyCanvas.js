@@ -6,19 +6,37 @@
 
 import { ILLUSTRATION, RECORDS } from './illustration';
 
-const COL = ['#5AA9FF', '#F2B544', '#3DD6B5', '#A98BFF'];
 const TYPE = ['PERSON', 'ACCOUNT', 'PHONE', 'PLACE'];
-const CORAL = '#FF6B5B';
+// Default colours (dark theme); the React side passes the live palette in ctl.palette.
+const DEFAULT_PALETTE = { bg: '#0A1210', surface: '#0E1915', line: '#1D2F29', line2: '#2A423A', ink: '#E8EFEA', ink2: '#B7C5BE', ink3: '#8B9C94', ink4: '#73857D', accent: '#F2B544', account: '#7CC4FF', signal: '#34D3A0', violet: '#B39CFF', rose: '#FB7185', accentSoft: '#FFD98A', roseSoft: '#FFE1E6' };
+const alpha = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, '0');
+const isDark = p => parseInt(p.bg.slice(1, 3), 16) < 80;
+
+/* Every colour the renderer uses, derived once per palette. */
+function scheme(p) {
+  const dark = isDark(p);
+  const COL = [p.accent, p.account, p.signal, p.violet];
+  return {
+    dark, COL, CORAL: p.rose, P: p,
+    DOC: { amber: p.accent, cyan: p.account, emerald: p.signal, record: p.ink, rose: p.rose },
+    star: dark ? '#C3CEDF' : p.ink4, starAlpha: dark ? 1 : 0.45,
+    card: alpha(p.surface, 0.94), cardLine: p.line2, text: p.ink2, bar: p.line, label: p.ink3,
+    pillBg: alpha(p.surface, 0.9), hot: p.ink, soft: p.accentSoft, comet: p.roseSoft, rowTint: alpha(p.accent, dark ? 0.22 : 0.14),
+    // Glows add light on the dark theme; on the light theme they are a soft tint instead.
+    glowMode: dark ? 'lighter' : 'source-over', glowAlpha: dark ? 0.55 : 0.28,
+    SP: COL.map(sprite), SPC: sprite(p.rose)
+  };
+}
 
 function buildStory() {
   let s = 7;
   const rand = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
   const docs = [
-    { record: RECORDS.transfers, col: '#F2B544', p: [-3.6, 1.7, 0.4] },
-    { record: RECORDS.notes, col: '#5AA9FF', p: [-1.3, 2.5, -0.8] },
-    { record: RECORDS.calls, col: '#3DD6B5', p: [1.3, 2.3, 0.2] },
-    { record: RECORDS.history, col: '#EDF2FA', p: [3.6, 1.2, -0.4] },
-    { record: RECORDS.statement, col: CORAL, p: [0.2, -2.4, 0.6] }
+    { record: RECORDS.transfers, col: 'amber', p: [-3.6, 1.7, 0.4] },
+    { record: RECORDS.notes, col: 'cyan', p: [-1.3, 2.5, -0.8] },
+    { record: RECORDS.calls, col: 'emerald', p: [1.3, 2.3, 0.2] },
+    { record: RECORDS.history, col: 'record', p: [3.6, 1.2, -0.4] },
+    { record: RECORDS.statement, col: 'rose', p: [0.2, -2.4, 0.6] }
   ];
   docs.forEach(d => { d.lines = [0.9, 0.7, 0.82, 0.55].map(w => w * (0.8 + rand() * 0.2)); });
   const groups = [{ c: [-1.75, 0.05, 0], label: 'FIELD RECORDS' }, { c: [1.75, -0.1, 0.2], label: 'FINANCIAL RECORDS' }];
@@ -93,13 +111,13 @@ function sprite(col) {
 
 /**
  * Starts drawing into `cv`. `ctl` is shared with the React component:
- *   { pt, playing, hold, scrubAt, visible }. `onStep(i)` fires when the visible step changes.
+ *   { pt, playing, hold, scrubAt, visible, palette }. `onStep(i)` fires when the visible step changes.
  * Returns a cleanup function.
  */
 export function startStory(cv, ctl, onStep, reduced) {
   const ctx = cv.getContext('2d');
   const { docs, groups, nodes, bridge, loop, edges, nb, stars } = buildStory();
-  const SP = COL.map(sprite), SPC = sprite(CORAL);
+  let K = scheme(ctl.palette || DEFAULT_PALETTE), shown = ctl.palette;
 
   let W = 0, H = 0, dpr = 1;
   const resize = () => { dpr = Math.min(window.devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.max(1, W * dpr); cv.height = Math.max(1, H * dpr); };
@@ -140,15 +158,17 @@ export function startStory(cv, ctl, onStep, reduced) {
       ry += ((0.28 * Math.sin(time * 0.11) + ptr.x * 0.25) - ry) * 0.05;
       rx += ((0.1 * Math.sin(time * 0.08) + ptr.y * 0.14) - rx) * 0.05;
     }
+    if (ctl.palette && ctl.palette !== shown) { shown = ctl.palette; K = scheme(shown); }
+    const { COL, CORAL, SP, SPC } = K;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#C3CEDF';
+    ctx.fillStyle = K.star;
     for (const star of stars) {
       const cycle = (time + star.phase) / star.period;
       const jitter = Math.abs(Math.sin((Math.floor(cycle) + star.phase) * 91.73));
       const progress = ((cycle % 1) - (0.15 + jitter * 0.5)) * star.period / 0.7;
       const pulse = reduced ? 0 : Math.sin(Math.PI * clamp(progress, 0, 1));
-      ctx.globalAlpha = 0.30 + 0.59 * pulse;
+      ctx.globalAlpha = (0.30 + 0.59 * pulse) * K.starAlpha;
       const x = star.x * W, y = star.y * H;
       if (pulse < 0.35) {
         ctx.fillRect(x, y, star.size, star.size);
@@ -187,15 +207,15 @@ export function startStory(cv, ctl, onStep, reduced) {
       const q = proj([d.p[0], d.p[1] + (1 - ease(P * 1.7 - i * 0.2)) * -0.6, d.p[2] - fade * 2.5]);
       const w = 1.55 * q[2], h = 0.95 * q[2], x = q[0] - w / 2, y = q[1] - h / 2;
       ctx.globalAlpha = a;
-      rr(x, y, w, h, 10); ctx.fillStyle = 'rgba(19,30,53,0.92)'; ctx.fill(); ctx.strokeStyle = '#2F4266'; ctx.lineWidth = 1; ctx.stroke();
+      rr(x, y, w, h, 10); ctx.fillStyle = K.card; ctx.fill(); ctx.strokeStyle = K.cardLine; ctx.lineWidth = 1; ctx.stroke();
       const u = w / 160;
       ctx.font = `500 ${Math.max(8, 10 * u)}px "JetBrains Mono", monospace`;
       const tw = ctx.measureText(d.record.tag).width + 12 * u;
-      rr(x + 10 * u, y + 10 * u, tw, 18 * u, 4 * u); ctx.fillStyle = d.col + '2a'; ctx.fill();
-      ctx.fillStyle = d.col; ctx.textBaseline = 'middle'; ctx.fillText(d.record.tag, x + 16 * u, y + 19.5 * u);
-      ctx.fillStyle = '#C3CEDF'; ctx.font = `500 ${Math.max(8, 11 * u)}px Inter, sans-serif`;
+      rr(x + 10 * u, y + 10 * u, tw, 18 * u, 4 * u); ctx.fillStyle = alpha(K.DOC[d.col], 0.16); ctx.fill();
+      ctx.fillStyle = K.DOC[d.col]; ctx.textBaseline = 'middle'; ctx.fillText(d.record.tag, x + 16 * u, y + 19.5 * u);
+      ctx.fillStyle = K.text; ctx.font = `500 ${Math.max(8, 11 * u)}px Inter, sans-serif`;
       ctx.fillText(d.record.label, x + 18 * u + tw, y + 19.5 * u, w - 28 * u - tw);
-      d.lines.forEach((lw, li) => { ctx.fillStyle = '#233350'; rr(x + 10 * u, y + (40 + li * 13) * u, (w - 20 * u) * lw, 6 * u, 3 * u); ctx.fill(); });
+      d.lines.forEach((lw, li) => { ctx.fillStyle = K.bar; rr(x + 10 * u, y + (40 + li * 13) * u, (w - 20 * u) * lw, 6 * u, 3 * u); ctx.fill(); });
     });
     ctx.globalAlpha = 1;
 
@@ -235,7 +255,7 @@ export function startStory(cv, ctl, onStep, reduced) {
       let al = (br ? 0.55 : 0.3) * (1 - 0.5 * tr);
       if (hov >= 0) al = hot ? 0.9 : al * 0.25;
       ctx.globalAlpha = al;
-      ctx.strokeStyle = hot ? '#EDF2FA' : (br ? '#5AA9FF' : COL[nodes[e.a].t]);
+      ctx.strokeStyle = hot ? K.hot : (br ? K.P.accent : COL[nodes[e.a].t]);
       ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(A[0] + (B[0] - A[0]) * d, A[1] + (B[1] - A[1]) * d); ctx.stroke();
     });
     // Money loop
@@ -248,11 +268,11 @@ export function startStory(cv, ctl, onStep, reduced) {
     // Nodes, back to front: glow pass then solid pass
     const order = nodes.map((n, i) => i).sort((a, b) => pos[b].q[3] - pos[a].q[3]);
     const radius = (n, o, i) => (n.bridge ? 0.12 : n.loop ? 0.1 : 0.065) * o.q[2] * o.breathe * (i === hov ? 1.5 : 1);
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalCompositeOperation = K.glowMode;
     order.forEach(i => {
       const n = nodes[i], o = pos[i]; if (o.a <= 0.01) return;
       const dim = n.loop || n.bridge ? 1 : 1 - 0.5 * tr;
-      ctx.globalAlpha = o.a * dim * (focus(i) ? 1 : 0.18) * 0.55;
+      ctx.globalAlpha = o.a * dim * (focus(i) ? 1 : 0.18) * K.glowAlpha;
       const d = radius(n, o, i) * 3.6; ctx.drawImage(n.loop && tr > 0.5 ? SPC : SP[n.t], o.q[0] - d, o.q[1] - d, d * 2, d * 2);
     });
     ctx.globalCompositeOperation = 'source-over';
@@ -268,7 +288,7 @@ export function startStory(cv, ctl, onStep, reduced) {
     nodes.forEach((n, i) => {
       if (n.dupOf == null) return;
       const m = pos[i].m;
-      if (m > 0.7 && m < 1) { const T = pos[n.dupOf].q, k = (m - 0.7) / 0.3; ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#3DD6B5'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(T[0], T[1], 6 + k * 26, 0, 6.283); ctx.stroke(); }
+      if (m > 0.7 && m < 1) { const T = pos[n.dupOf].q, k = (m - 0.7) / 0.3; ctx.globalAlpha = 1 - k; ctx.strokeStyle = K.P.signal; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(T[0], T[1], 6 + k * 26, 0, 6.283); ctx.stroke(); }
     });
     // Comet pulses on the loop
     if (tr > 0.05 && !reduced) {
@@ -276,7 +296,7 @@ export function startStory(cv, ctl, onStep, reduced) {
         for (let tail = 0; tail < 10; tail++) {
           const t = (((time - tail * 0.025) * 0.32 + q / 3) % 1 + 1) % 1, seg = Math.floor(t * 3), u = t * 3 - seg;
           const A = pos[loop[seg]].q, B = pos[loop[(seg + 1) % 3]].q;
-          ctx.globalAlpha = tr * (1 - tail / 10) * 0.9; ctx.fillStyle = tail ? CORAL : '#FFE2DD';
+          ctx.globalAlpha = tr * (1 - tail / 10) * 0.9; ctx.fillStyle = tail ? CORAL : K.comet;
           ctx.beginPath(); ctx.arc(A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, 3.4 - tail * 0.25, 0, 6.283); ctx.fill();
         }
       }
@@ -286,13 +306,13 @@ export function startStory(cv, ctl, onStep, reduced) {
     // Labels
     const la = ease((P - 3.3) * 2) * (1 - 0.4 * tr);
     if (la > 0.01 && hov < 0) {
-      groups.forEach(C => { const q = proj([C.c[0], C.c[1] + 1.75, C.c[2]]); ctx.globalAlpha = la; pill(q[0], q[1], C.label, '#9DABC2', 'rgba(13,21,39,0.85)'); });
+      groups.forEach(C => { const q = proj([C.c[0], C.c[1] + 1.75, C.c[2]]); ctx.globalAlpha = la; pill(q[0], q[1], C.label, K.label, K.pillBg); });
     }
     const ba = ease((P - 3.6) * 2);
-    if (ba > 0.01 && hov < 0) { const q = pos[bridge].q; ctx.globalAlpha = ba; pill(q[0], q[1] + 34, 'APPEARS IN BOTH RECORD GROUPS', '#5AA9FF', 'rgba(13,21,39,0.9)'); }
+    if (ba > 0.01 && hov < 0) { const q = pos[bridge].q; ctx.globalAlpha = ba; pill(q[0], q[1] + 34, 'APPEARS IN BOTH RECORD GROUPS', K.P.accent, K.pillBg); }
     const merged = ease((P - 2.2) * 2) * (1 - ease((P - 3.2) * 2));
-    if (merged > 0.01) { const q = pos[bridge].q; ctx.globalAlpha = merged; pill(q[0], q[1] - 30, 'R. MENON · REVIEWED MATCH', '#3DD6B5', 'rgba(13,21,39,0.9)'); }
-    if (tr > 0.3 && hov < 0) { const q = pos[loop[1]].q; ctx.globalAlpha = ease((tr - 0.3) * 2); pill(q[0], q[1] - 32, 'POSSIBLE ROUTE · 3 HOPS · 9 DAYS', CORAL, 'rgba(13,21,39,0.92)'); }
+    if (merged > 0.01) { const q = pos[bridge].q; ctx.globalAlpha = merged; pill(q[0], q[1] - 30, 'R. MENON · REVIEWED MATCH', K.P.signal, K.pillBg); }
+    if (tr > 0.3 && hov < 0) { const q = pos[loop[1]].q; ctx.globalAlpha = ease((tr - 0.3) * 2); pill(q[0], q[1] - 32, 'POSSIBLE ROUTE · 3 HOPS · 9 DAYS', CORAL, K.pillBg); }
 
     // Source card for the loop
     if (tr > 0.05) {
@@ -302,19 +322,19 @@ export function startStory(cv, ctl, onStep, reduced) {
       if (x + w > W - 12) x = Math.max(12, W - w - 12);
       if (y + h > H - 12) y = Math.max(12, N[1] - h - 30);
       ctx.globalAlpha = tr;
-      ctx.strokeStyle = '#F2B544'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(N[0] + 8, N[1] + 4); ctx.lineTo(x, y + 24); ctx.stroke(); ctx.setLineDash([]);
-      rr(x, y, w, h, 12); ctx.fillStyle = 'rgba(19,30,53,0.96)'; ctx.fill(); ctx.strokeStyle = '#2F4266'; ctx.stroke();
+      ctx.strokeStyle = K.P.accent; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(N[0] + 8, N[1] + 4); ctx.lineTo(x, y + 24); ctx.stroke(); ctx.setLineDash([]);
+      rr(x, y, w, h, 12); ctx.fillStyle = K.card; ctx.fill(); ctx.strokeStyle = K.cardLine; ctx.stroke();
       ctx.font = '500 11px "JetBrains Mono", monospace'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#F2B544'; ctx.fillText('SOURCE', x + 14, y + 18);
-      ctx.fillStyle = '#C3CEDF'; ctx.fillText(RECORDS.transfers.label + ' · page 2', x + 70, y + 18);
+      ctx.fillStyle = K.P.accent; ctx.fillText('SOURCE', x + 14, y + 18);
+      ctx.fillStyle = K.text; ctx.fillText(RECORDS.transfers.label + ' · page 2', x + 70, y + 18);
       const rows = [['03-12', '7781 → 2093', '₹4,80,000'], ['03-16', '2093 → 5520', '₹4,62,000'], ['03-21', '5520 → 7781', '₹4,40,000']];
       rows.forEach((r, k) => {
         const ry2 = y + 42 + k * 26;
         if (k === 1) {
           ctx.globalAlpha = tr * (reduced ? 1 : 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(time * 2.4)));
-          rr(x + 8, ry2 - 11, w - 16, 22, 6); ctx.fillStyle = 'rgba(242,181,68,0.22)'; ctx.fill(); ctx.globalAlpha = tr;
+          rr(x + 8, ry2 - 11, w - 16, 22, 6); ctx.fillStyle = K.rowTint; ctx.fill(); ctx.globalAlpha = tr;
         }
-        ctx.fillStyle = k === 1 ? '#FFD483' : '#C3CEDF';
+        ctx.fillStyle = k === 1 ? K.soft : K.text;
         ctx.fillText(r[0], x + 16, ry2); ctx.fillText(r[1], x + 74, ry2); ctx.fillText(r[2], x + 178, ry2);
       });
     }
@@ -326,13 +346,13 @@ export function startStory(cv, ctl, onStep, reduced) {
       ctx.font = '500 12px "JetBrains Mono", monospace';
       const w = Math.max(200, ...lines.map(t => ctx.measureText(t).width)) + 28, h = 92;
       let x = q[0] + 18, y = q[1] - h - 10; if (x + w > W - 16) x = q[0] - w - 18; if (x < 8) x = 8; if (y < 16) y = q[1] + 16;
-      ctx.globalAlpha = 1; rr(x, y, w, h, 12); ctx.fillStyle = 'rgba(19,30,53,0.97)'; ctx.fill(); ctx.strokeStyle = COL[n.t]; ctx.lineWidth = 1; ctx.stroke();
+      ctx.globalAlpha = 1; rr(x, y, w, h, 12); ctx.fillStyle = K.card; ctx.fill(); ctx.strokeStyle = COL[n.t]; ctx.lineWidth = 1; ctx.stroke();
       ctx.textBaseline = 'middle';
       ctx.fillStyle = COL[n.t]; ctx.beginPath(); ctx.arc(x + 18, y + 20, 4, 0, 6.283); ctx.fill();
       ctx.font = '500 11px "JetBrains Mono", monospace'; ctx.fillText(n.bridge ? 'PERSON · SHARED ACROSS RECORDS' : n.loop ? 'ACCOUNT · IN MONEY LOOP' : TYPE[n.t], x + 30, y + 20);
-      ctx.fillStyle = '#EDF2FA'; ctx.font = '600 16px "Space Grotesk", sans-serif'; ctx.fillText(n.label, x + 14, y + 44);
-      ctx.fillStyle = '#9DABC2'; ctx.font = '12px "JetBrains Mono", monospace'; ctx.fillText(lines[0] + ' · ' + nb[hov].size + ' links', x + 14, y + 64);
-      ctx.fillStyle = '#FFD483'; ctx.fillText(lines[1], x + 14, y + 80);
+      ctx.fillStyle = K.P.ink; ctx.font = '600 16px "Space Grotesk", sans-serif'; ctx.fillText(n.label, x + 14, y + 44);
+      ctx.fillStyle = K.label; ctx.font = '12px "JetBrains Mono", monospace'; ctx.fillText(lines[0] + ' · ' + nb[hov].size + ' links', x + 14, y + 64);
+      ctx.fillStyle = K.soft; ctx.fillText(lines[1], x + 14, y + 80);
     }
     ctx.globalAlpha = 1;
   };

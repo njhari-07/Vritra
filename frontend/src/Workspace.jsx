@@ -1,25 +1,30 @@
 import React, { useCallback, useEffect, useState, useRef, lazy, Suspense } from 'react';
 import { Link, useMatch, useNavigate } from 'react-router-dom';
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { MoreHorizontal, Moon, Plus, RefreshCw, RotateCcw, Sun } from 'lucide-react';
 import GraphView from './components/GraphView';
-import RecordIntakeModes from './components/RecordIntakeModes';
 import RecordFilePicker from './components/RecordFilePicker';
 import { ReportSettings, ReportPreview, SavedWireRows } from './components/ReportImport';
 import StatementImportRows, { PAYMENT_COLUMNS } from './components/StatementImportRows';
 import StatementPageCoverage from './components/StatementPageCoverage';
 import StatementReconciliation from './components/StatementReconciliation';
-import BrandMark from './components/BrandMark';
-import DynamicBrand from './components/DynamicBrand';
 import LeadsPanel from './components/LeadsPanel';
-import ResolutionQueue from './components/ResolutionQueue';
+import ResolutionPage from './components/workspace/ResolutionPage';
+import TimelinePage from './components/workspace/TimelinePage';
+import ImportPage from './components/workspace/ImportPage';
+import QualityPage from './components/workspace/QualityPage';
+import AuditPage from './components/workspace/AuditPage';
 import LocationTimeline from './components/LocationTimeline';
 import DocumentPlaces from './components/DocumentPlaces';
 import ImportRecordsTab from './components/ImportRecordsTab';
 import QualityTab from './components/QualityTab';
 import AuditTab from './components/AuditTab';
 import EvidenceDrawer from './components/EvidenceDrawer';
-import FindingsReview from './components/FindingsReview';
+import FindingsReview, { FindingStats } from './components/FindingsReview';
+import CaseMark from './components/CaseMark';
+import './workspace-layout.css';
 import GraphExplorerTab from './components/GraphExplorerTab';
+import WorkspaceBackdrop from './components/WorkspaceBackdrop';
+import { setTheme, useTheme } from './theme';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 // Styles (style.css, record-intake.css, Tailwind) are loaded once from index.css in main.jsx.
@@ -28,7 +33,33 @@ const HeroScene = lazy(() => import('./components/three/HeroScene'));
 const StatementMoneyFlow = lazy(() => import('./components/StatementMoneyFlow'));
 const CallReportExplorer = lazy(() => import('./components/CallReportExplorer'));
 
-// userSlot: account controls from the auth layer (Clerk UserButton), shown in the sidebar.
+const WORKSPACE_TABS = [
+  'Overview', 'Dossiers', 'Connections', 'Flagged behavior', 'Graph explorer',
+  'Resolution', 'Timeline', 'Import records', 'Quality', 'Audit'
+];
+
+/* Small popover menu: a trigger button and a panel that closes on outside click or Escape. */
+function Popover({ trigger, label, className, panelClass = '', children }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = e => { if (e.type === 'keydown' ? e.key === 'Escape' : !box.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', close); };
+  }, [open]);
+  return (
+    <div className="ws-account" ref={box}>
+      <button type="button" className={className} aria-haspopup="true" aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen(o => !o)}>
+        {trigger}
+      </button>
+      {open && <div className={`ws-menu ${panelClass}`} onClick={e => { if (e.target.closest('button')) setOpen(false); }}>{children}</div>}
+    </div>
+  );
+}
+
+// userSlot: account controls from the auth layer (Clerk UserButton), shown in the account menu.
 export default function App({ userSlot = null }) {
   const navigate = useNavigate();
   const moneyFlow = useMatch('/app/statement-flow/:importId');
@@ -37,27 +68,13 @@ export default function App({ userSlot = null }) {
   const [input, setInput] = useState('');
   const [me, setMe] = useState(null);
 
-  // Dark Canvas / Theme Mode
-  const [darkMode, setDarkMode] = useState(() => {
-    const saved = localStorage.getItem('maha_theme');
-    if (saved) return saved === 'dark';
-    return true; // Default to sleek dark cyber-intelligence theme
-  });
-
-  useEffect(() => {
-    localStorage.setItem('maha_theme', darkMode ? 'dark' : 'light');
-    if (darkMode) {
-      document.body.classList.add('dark-theme');
-    } else {
-      document.body.classList.remove('dark-theme');
-    }
-  }, [darkMode]);
+  // Light/dark theme, shared with the landing and sign-in pages (src/theme.js).
+  const { dark: darkMode, toggle: toggleTheme } = useTheme();
   const [casesList, setCasesList] = useState([]);
   const [activeCase, setActiveCase] = useState('');
   const [graph, setGraph] = useState(null);
   const [analysis, setAnalysis] = useState(null);
   const [tab, setTab] = useState('Overview');
-  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [showSamplePicker, setShowSamplePicker] = useState(false);
@@ -93,7 +110,11 @@ export default function App({ userSlot = null }) {
   const [rawText, setRawText] = useState('');
   const [rawTitle, setRawTitle] = useState('FIR-CRIME-REGISTRY-01');
   const [rawSourceType, setRawSourceType] = useState('police_fir');
-  const [rawIsExample, setRawIsExample] = useState(false);
+  const [rawExampleId, setRawExampleId] = useState(null);
+  const [rawError, setRawError] = useState('');
+  const [rawExtracting, setRawExtracting] = useState(false);
+  const [importDone, setImportDone] = useState(false);
+  const [auditQuery, setAuditQuery] = useState('');
   const [uploadKind, setUploadKind] = useState('');
   const [intakeProfile, setIntakeProfile] = useState(null);
   const intakeForm = useRef(null);
@@ -235,14 +256,20 @@ export default function App({ userSlot = null }) {
     if (token) load();
   }, [token]);
 
+  const listKey = useRef('');
   useEffect(() => {
-    selectItem(null);
-    setListState({ tab: null, rows: [] });
+    const key = tab + '|' + activeCase;
+    if (listKey.current !== key) {
+      listKey.current = key;
+      selectItem(null);
+      setListState({ tab: null, rows: [] });
+    }
     if (!me || !activeCase) return;
     let current = true;
     const paths = {
       Resolution: '/candidates?case=' + encodeURIComponent(activeCase),
       Timeline: '/timeline?case=' + encodeURIComponent(activeCase),
+      'Import records': '/quality?case=' + encodeURIComponent(activeCase),
       Quality: '/quality?case=' + encodeURIComponent(activeCase),
       Audit: '/audit?case=' + encodeURIComponent(activeCase)
     };
@@ -355,6 +382,8 @@ export default function App({ userSlot = null }) {
   const handleRawTextImport = async () => {
     if (!rawText.trim()) return;
     setBusy(true);
+    setRawExtracting(true);
+    setRawError('');
     try {
       const res = await api(`/import/raw-text/${encodeURIComponent(activeCase)}`, {
         method: 'POST',
@@ -363,17 +392,19 @@ export default function App({ userSlot = null }) {
           text: rawText,
           title: rawTitle.trim() || 'FREE-TEXT-FIR',
           source_type: rawSourceType,
-          synthetic: rawIsExample
+          synthetic: Boolean(rawExampleId)
         })
       });
       setNotice(`${res.summary.accepted_new} new evidence records · ${res.summary.recognized_repeat} repeats. Open Quality to inspect them.`);
       setRawText('');
-      setRawIsExample(false);
+      setRawExampleId(null);
+      setImportDone(true);
       await load(activeCase);
     } catch (e) {
-      setError(e.message);
+      setRawError(e.message);
     } finally {
       setBusy(false);
+      setRawExtracting(false);
     }
   };
 
@@ -444,23 +475,21 @@ export default function App({ userSlot = null }) {
     }
   };
 
-  const decide = async (c, state) => {
-    const reason = window.prompt('Reason for this identity decision');
-    if (!reason) return;
-    setBusy(true);
-    try {
-      await api('/candidates/' + encodeURIComponent(c.id) + '?case=' + encodeURIComponent(activeCase), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ state, reason })
-      });
-      await load(activeCase);
-      setNotice('Resolution decision saved');
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
+  // Saves one identity decision (POST /candidates/{id}), updates the queue in place, then
+  // refreshes the case in the background so the graph reflects accepted matches.
+  const decideCandidate = async (c, state, reason) => {
+    const caseId = activeCase;
+    const saved = await api('/candidates/' + encodeURIComponent(c.id) + '?case=' + encodeURIComponent(caseId), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ state, reason })
+    });
+    setListState(current => current.tab === 'Resolution' ? {
+      ...current, rows: current.rows.map(item => item.id === c.id ? { ...item, state: saved.state, decision: saved } : item)
+    } : current);
+    setNotice('Resolution decision saved');
+    load(caseId);
+    return saved;
   };
 
   const upload = async e => {
@@ -663,7 +692,7 @@ export default function App({ userSlot = null }) {
           <button
             type="button"
             className="theme-toggle-btn"
-            onClick={() => setDarkMode(prev => !prev)}
+            onClick={toggleTheme}
             title={darkMode ? "Switch to light canvas" : "Switch to dark canvas"}
           >
             {darkMode ? 'Light mode' : 'Dark mode'}
@@ -675,7 +704,7 @@ export default function App({ userSlot = null }) {
           </span>
         </div>
         <div className="wordmark">
-          <DynamicBrand size={28} />
+          <span className="ws-brand"><CaseMark size={28} />VRITRA</span>
         </div>
         <p className="eyebrow">LOCAL EVIDENCE WORKSPACE</p>
         <h1>
@@ -755,188 +784,157 @@ export default function App({ userSlot = null }) {
     [s.name, s.role, s.authoritative_id].join(' ').toLowerCase().includes(search.toLowerCase())
   );
 
-  const sidebarAction = sidebarOpen ? 'Hide sidebar' : 'Show sidebar';
+  const lockWorkspace = () => {
+    localStorage.removeItem('maha_token');
+    sessionToken.current = '';
+    caseRequest.current?.abort();
+    selectItem(null);
+    setMe(null);
+    setToken('');
+    setInput('');
+    setGraph(null);
+    setAnalysis(null);
+    setActiveCase('');
+    setCasesList([]);
+    setBusy(false);
+    setError('');
+    setNotice('');
+    setUploadFeedback(null);
+    setStatementPage(null);
+    setStatementDividers('');
+    setStatementCorrections({});
+    setRawText('');
+    setCopilotQuery('');
+    setCopilotResult(null);
+  };
+
+  const rawExamples = [
+    { id: 'procurement', label: 'Procurement FIR', docType: 'police_fir', title: 'ED-PMLA-COMPLAINT-142',
+      text: `IN THE SPECIAL COURT FOR PMLA OFFENSES: Directorate of Enforcement vs. Vikram Singhania [ID:P001] & Ors.\nPrime Accused Vikram Singhania operates HDFC Bank account 001928374 for layering procurement fraud kickbacks of ₹14,200,000.\nCo-conspirator Rajesh Sharma operates ICICI Bank account 009847261 as hawala mule routing pass-through tranches.\nCharges registered under PMLA Section 3 & 4 and IPC Section 420 and 120B.\nNon-Bailable Warrant issued by EOW.` },
+    { id: 'cyber', label: 'Cyber fraud FIR', docType: 'police_fir', title: 'CYBER-PS-FIR-204',
+      text: `CYBER CRIME POLICE STATION: State vs. Dev Shah [ID:P003] & Associates.\nAccused Dev Shah operates darknet crypto conversion infrastructure and Axis Bank account 005511223.\nMule coordinator Vikas Agarwal routed funds through Axis Bank and ICICI Bank.\nFIR No. 204/2023 under IT Act Section 66D and IPC Section 420. Look-Out Circular (LOC) active at international airports.` },
+    { id: 'zenith', label: 'Zenith healthcare FIR', docType: 'police_fir', title: `EOW-FIR-144-${activeCase}`,
+      text: `POLICE STATION: Economic Offenses Wing (EOW), Mandir Marg, New Delhi\nFIR No: 144/2026 | Date: 12-03-2026\nActs & Sections: Section 420 IPC (Cheating), Section 120B IPC (Criminal Conspiracy), read with Section 3 & 4 of Prevention of Money Laundering Act, 2002 (PMLA).\n(i) Accused Vikram Malhotra [ID:P101], Managing Director, Zenith Health Ventures Ltd. Role: Prime Syndicate Mastermind and beneficial owner of destination fund accounts.\n(ii) Accused Sanjay Agarwal [ID:P102], Financial Consultant & Hawala Remittance Mule Coordinator. Operates account ACC-AGARWAL-882 at Bank 010.\n(iii) Accused Karan Singhania [ID:P103], Dummy Director, Apex Logistics Front Corp. Operates account ACC-APEXSHELL-993 at Bank 010.\n(iv) Accused Rohit Verma [ID:P104], Operator of unauthorized digital escrow and crypto mixing channels, account ACC-VERMA-104 at Bank 010.\nAllegations: Accused Vikram Malhotra [ID:P101] utilized shell corporate vehicles to route approximately $750,000 USD of misappropriated funds through closed-loop layering transfers. Primary layering was executed through bank account 010 / ACC-MALHOTRA-771 into mule account 010 / ACC-AGARWAL-882, which was then layered into shell account 010 / ACC-APEXSHELL-993 before returning into primary beneficiary accounts under the guise of dividend reinvestment.` },
+  ];
+  const RAW_DOC_TYPES = [
+    { value: 'police_fir', label: 'Police FIR' },
+    { value: 'court_judgment', label: 'English Indian court judgment' },
+    { value: 'other', label: 'Other English text' },
+  ];
+  const pickRawExample = ex => {
+    if (rawExampleId === ex.id) { setRawExampleId(null); return; }
+    setRawExampleId(ex.id);
+    setRawSourceType(ex.docType);
+    setRawTitle(ex.title);
+    setRawText(ex.text);
+    setRawError('');
+  };
+
+  const findingTab = ['Connections', 'Flagged behavior'].includes(tab);
+  const pageTitle = tab === 'Overview'
+    ? 'Case overview'
+    : tab === 'Dossiers'
+    ? isTrained && !showTrainingStudio ? 'Dossiers' : 'Case analysis'
+    : tab;
+  const pageNote = tab === 'Overview'
+    ? 'Explore relationships. Review unusual activity. Keep every source within reach.'
+    : tab === 'Dossiers'
+    ? isTrained && !showTrainingStudio
+      ? 'Synthesized across judicial proceedings, financial layering cycles, prior FIR records, and telecom communications.'
+      : 'Import structured evidence and run case analysis.'
+    : tab === 'Import records'
+    ? 'Add source evidence from a file or paste case text for extraction.'
+    : tab === 'Resolution'
+    ? 'Decide whether mentions refer to the same person. Every saved decision is recorded with its reason.'
+    : tab === 'Timeline'
+    ? 'When and where things happened in this case. Every event opens to its source.'
+    : tab === 'Quality'
+    ? 'What each import added, recognised as a repeat, or held back before it reached the network.'
+    : tab === 'Audit'
+    ? 'Who did what, on which case, and when.'
+    : 'Findings are for investigator review. A connection does not establish wrongdoing.';
+  const initials = (me.name || '?').split(/[\s._@-]+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 
   return (
-    <div className={`shell ${darkMode ? 'dark-theme' : ''} ${sidebarOpen ? '' : 'sidebar-collapsed'}`}>
-      <aside id="workspace-sidebar" className="sidebar" hidden={!sidebarOpen}>
-        <div className="wordmark">
-          <DynamicBrand size={28} />
-        </div>
-        <p className="eyebrow">EVIDENCE WORKSPACE</p>
-        <nav>
-          {[
-            'Overview',
-            'Dossiers',
-            'Connections',
-            'Flagged behavior',
-            'Graph explorer',
-            'Resolution',
-            'Timeline',
-            'Import records',
-            'Quality',
-            'Audit'
-          ].map((name, i) => (
-            <button
-              key={name}
-              className={tab === name ? 'active' : ''}
-              aria-current={tab === name ? 'page' : undefined}
-              onClick={() => {
-                setTab(name);
-                setSearch('');
-              }}
-            >
-              <span className="nav-icon" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-              {name}
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-footer">
-          <button
-            type="button"
-            className="theme-toggle-btn"
-            style={{ width: '100%', justifyContent: 'center', marginBottom: '14px' }}
-            onClick={() => setDarkMode(prev => !prev)}
-            title={darkMode ? "Switch to light canvas" : "Switch to dark canvas"}
-          >
-            {darkMode ? 'Light mode' : 'Dark mode'}
-          </button>
-          {userSlot && <div className="clerk-user-slot">{userSlot}</div>}
-          <span className="dot" /> Local workspace
-          <p>
-            {me.name} · {casesList.length} cases
-          </p>
-          <button
-            onClick={() => {
-              localStorage.removeItem('maha_token');
-              sessionToken.current = '';
-              caseRequest.current?.abort();
-              selectItem(null);
-              setMe(null);
-              setToken('');
-              setInput('');
-              setGraph(null);
-              setAnalysis(null);
-              setActiveCase('');
-              setCasesList([]);
-              setBusy(false);
-              setError('');
-              setNotice('');
-              setUploadFeedback(null);
-              setStatementPage(null);
-              setStatementDividers('');
-              setStatementCorrections({});
-              setRawText('');
-              setCopilotQuery('');
-              setCopilotResult(null);
-            }}
-          >
-            Lock workspace ↗
-          </button>
-        </div>
-      </aside>
-
+    <div className={`shell ws-top ${darkMode ? 'dark-theme' : ''}`}>
+      <WorkspaceBackdrop />
       <main className="workspace">
-        <header>
-          <div className="workspace-header-start">
-            <button
-              type="button"
-              className="quiet sidebar-toggle"
-              aria-controls="workspace-sidebar"
-              aria-expanded={sidebarOpen}
-              aria-label={sidebarAction}
-              title={sidebarAction}
-              onClick={() => setSidebarOpen(open => !open)}
-            >
-              {sidebarOpen ? <PanelLeftClose size={18} aria-hidden="true" /> : <PanelLeftOpen size={18} aria-hidden="true" />}
+        <header className="ws-topbar">
+          <Link to="/" className="ws-brand" aria-label="VRITRA home"><CaseMark />VRITRA</Link>
+          <nav className="ws-tabs" aria-label="Workspace sections">
+            {WORKSPACE_TABS.map(name => (
+              <button
+                key={name}
+                type="button"
+                className={tab === name ? 'active' : ''}
+                aria-current={tab === name ? 'page' : undefined}
+                onClick={() => {
+                  setTab(name);
+                  setSearch('');
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </nav>
+          <div className="ws-topbar-end">
+            <div className="ws-theme" role="group" aria-label="Colour theme">
+              <button type="button" aria-pressed={!darkMode} aria-label="Light theme" title="Light theme" onClick={() => setTheme('light')}>
+                <Sun size={16} aria-hidden="true" />
+              </button>
+              <button type="button" aria-pressed={darkMode} aria-label="Dark theme" title="Dark theme" onClick={() => setTheme('dark')}>
+                <Moon size={16} aria-hidden="true" />
+              </button>
+            </div>
+            <button type="button" className="ws-pill" onClick={exportReport} disabled={!activeCase || busy}>
+              Export report <span aria-hidden="true">↗</span>
             </button>
-            <span>
-              Workspace <b>/ {tab}</b>
-            </span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <button
-              type="button"
-              className="theme-toggle-btn"
-              onClick={() => setDarkMode(prev => !prev)}
-              title={darkMode ? "Switch to light canvas" : "Switch to dark canvas"}
-            >
-              {darkMode ? 'Light mode' : 'Dark mode'}
-            </button>
-            <span className="badge">LOCAL WORKSPACE</span>
-            <button className="quiet" onClick={exportReport} disabled={!activeCase || busy}>
-              Export report ↗
-            </button>
+            <Popover trigger={initials} label="Account" className="ws-avatar">
+              <b>{me.name}</b>
+              <span className="ws-menu-live"><i /> Local workspace · {casesList.length} cases</span>
+              {userSlot && <div className="clerk-user-slot">{userSlot}</div>}
+              <button type="button" onClick={lockWorkspace}>Lock workspace</button>
+            </Popover>
           </div>
         </header>
 
-        {/* Dynamic Case Selector & Intake Management Bar */}
-        <section className="case-bar">
-          <div className="case-bar-left">
-            <span className="case-label">Active Investigation:</span>
-            <select
-              className="case-select"
-              value={activeCase}
-              onChange={e => changeCase(e.target.value)}
-              aria-label="Active Case"
-              disabled={!activeCase || busy}
-            >
-              {!activeCase && <option value="">No cases assigned</option>}
-              {casesList.map(c => (
-                <option key={c.case_id} value={c.case_id}>
-                  {c.case_id} · {c.facts_count} facts
-                </option>
-              ))}
-            </select>
-
-            <span className={`case-status-pill ${isTrained ? 'status-trained' : 'status-untrained'}`}>
-              {caseStatus}
-            </span>
+        <section className="ws-pagehead">
+          <div className="ws-pagehead-main">
+            <div className="ws-title-row">
+              <h1>{pageTitle}</h1>
+              <select
+                className="ws-case-select"
+                value={activeCase}
+                onChange={e => changeCase(e.target.value)}
+                aria-label="Active case"
+                disabled={!activeCase || busy}
+              >
+                {!activeCase && <option value="">No cases assigned</option>}
+                {casesList.map(c => (
+                  <option key={c.case_id} value={c.case_id}>
+                    {c.case_id} · {c.facts_count} facts
+                  </option>
+                ))}
+              </select>
+              <span className={`ws-status ${isTrained ? 'on' : ''}`}><i aria-hidden="true" />{caseStatus}</span>
+              <Popover label="Case actions" className="ws-icon-btn" panelClass="ws-menu-left"
+                trigger={busy ? <RefreshCw size={15} aria-hidden="true" className="ws-spin" /> : <MoreHorizontal size={16} aria-hidden="true" />}>
+                <button type="button" onClick={() => load(activeCase)} disabled={busy}><RefreshCw size={15} aria-hidden="true" />{busy ? 'Updating…' : 'Refresh case'}</button>
+                <button type="button" onClick={() => setShowNewCaseModal(true)}><Plus size={15} aria-hidden="true" />New case</button>
+                <button type="button" className="danger" onClick={handleResetCase} disabled={!activeCase || busy}><RotateCcw size={15} aria-hidden="true" />Reset case</button>
+              </Popover>
+            </div>
+            <p>{pageNote}</p>
           </div>
-
-          <div className="case-actions">
-            <button className="btn-new-case" onClick={() => setShowNewCaseModal(true)}>
-              + New Case
-            </button>
-            <button className="btn-reset-case" onClick={handleResetCase} disabled={!activeCase || busy}>
-              ↺ Reset Case
-            </button>
-            <button className="btn-tmpl" onClick={openSamplePicker} disabled={!activeCase || busy}>
+          {findingTab && <FindingStats leads={leads} analysis={analysis} />}
+          <div className="ws-pagehead-actions">
+            <button type="button" className="ws-pill" onClick={openSamplePicker} disabled={!activeCase || busy}>
               Sample datasets
             </button>
-            <button className="btn-train-primary" onClick={() => setTab('Import records')} disabled={!activeCase || busy}>
-              Add evidence
+            <button type="button" className="ws-cta" onClick={() => setTab('Import records')} disabled={!activeCase || busy}>
+              + Add evidence
             </button>
           </div>
-        </section>
-
-        <section className="heading">
-          <div>
-            <p className="eyebrow">CASE INTELLIGENCE / {new Date().getFullYear()}</p>
-            <h1>
-              {tab === 'Overview'
-                ? 'Case overview'
-                : tab === 'Dossiers'
-                ? isTrained && !showTrainingStudio
-                  ? 'Dossiers'
-                  : 'Case analysis'
-                : tab}
-            </h1>
-            <p>
-              {tab === 'Overview'
-                ? 'Explore relationships. Review unusual activity. Keep every source within reach.'
-                : tab === 'Dossiers'
-                ? isTrained && !showTrainingStudio
-                  ? 'Synthesized across judicial proceedings, financial layering cycles, prior FIR records, and telecom communications.'
-                  : 'Import structured evidence and run case analysis.'
-                : tab === 'Import records'
-                ? 'Add source evidence from a file or paste case text for extraction.'
-                : 'Findings are for investigator review. A connection does not establish wrongdoing.'}
-            </p>
-          </div>
-          <button className="quiet" onClick={() => load(activeCase)} disabled={busy}>
-            {busy ? 'Updating…' : '↻ Refresh'}
-          </button>
         </section>
 
         {error && (
@@ -1140,6 +1138,7 @@ export default function App({ userSlot = null }) {
             setSearch={setSearch}
             onReview={review}
             onOpen={selectItem}
+            onOpenGraph={() => setTab('Graph explorer')}
           />
         )}
 
@@ -1158,7 +1157,7 @@ export default function App({ userSlot = null }) {
         )}
 
         {tab === 'Resolution' && (
-          <ResolutionQueue key={activeCase} caseId={activeCase} matches={list} busy={busy} onDecision={decide}
+          <ResolutionPage key={activeCase} caseId={activeCase} matches={list} onDecide={decideCandidate}
             onEvidence={selectItem} onSource={(id, label) => {
               selectItem({ label, reason: 'Candidate identity source', evidence_ids: [id] });
               evidence(id);
@@ -1170,422 +1169,318 @@ export default function App({ userSlot = null }) {
             selectItem({ label, reason: 'Timeline source', evidence_ids: [id] });
             evidence(id);
           };
-          return <>
-            <DocumentPlaces key={'places-' + activeCase} caseId={activeCase} api={api} onSource={openSource}
-              onChanged={() => load(activeCase)} people={(graph?.nodes || []).filter(item => item.type === 'Person')}
-              darkMode={darkMode} />
+          return (
             <LocationTimeline key={activeCase} events={list} caseId={activeCase} api={api} onEvent={selectItem}
-              onEvidence={openSource} onChanged={() => load(activeCase)} />
-          </>;
+              onEvidence={openSource} onChanged={() => load(activeCase)}>
+              {({ tools, timeline, openEvent, filtered }) => (
+                <TimelinePage caseId={activeCase} events={timeline} openEvent={openEvent} tools={tools} filtered={filtered}
+                  places={<DocumentPlaces key={'places-' + activeCase} caseId={activeCase} api={api} onSource={openSource}
+                    onChanged={() => load(activeCase)} people={(graph?.nodes || []).filter(item => item.type === 'Person')}
+                    darkMode={darkMode} onUpload={() => setTab('Import records')} />} />
+              )}
+            </LocationTimeline>
+          );
         })()}
 
         {tab === 'Import records' && (
-          <div className="record-intake tw:grid tw:min-w-0 tw:items-start tw:gap-5">
-            <RecordIntakeModes>
-              <section className="record-card record-paste" aria-labelledby="record-paste-title">
-                <h2 id="record-paste-title">Paste case text</h2>
-                <p>
-                  Extract mentions from English case text and review them in Quality.
-                </p>
-                <div className="record-presets tw:flex tw:flex-wrap tw:items-center tw:gap-1.5">
-                  <span>Try an example</span>
-                  <button
-                    type="button"
-                    className="record-chip"
-                    onClick={() => {
-                      setRawIsExample(true);
-                      setRawSourceType('police_fir');
-                      setRawTitle('ED-PMLA-COMPLAINT-142');
-                      setRawText(`IN THE SPECIAL COURT FOR PMLA OFFENSES: Directorate of Enforcement vs. Vikram Singhania [ID:P001] & Ors.\nPrime Accused Vikram Singhania operates HDFC Bank account 001928374 for layering procurement fraud kickbacks of ₹14,200,000.\nCo-conspirator Rajesh Sharma operates ICICI Bank account 009847261 as hawala mule routing pass-through tranches.\nCharges registered under PMLA Section 3 & 4 and IPC Section 420 and 120B.\nNon-Bailable Warrant issued by EOW.`);
-                    }}
-                  >
-                    Procurement FIR
-                  </button>
-                  <button
-                    type="button"
-                    className="record-chip"
-                    onClick={() => {
-                      setRawIsExample(true);
-                      setRawSourceType('police_fir');
-                      setRawTitle('CYBER-PS-FIR-204');
-                      setRawText(`CYBER CRIME POLICE STATION: State vs. Dev Shah [ID:P003] & Associates.\nAccused Dev Shah operates darknet crypto conversion infrastructure and Axis Bank account 005511223.\nMule coordinator Vikas Agarwal routed funds through Axis Bank and ICICI Bank.\nFIR No. 204/2023 under IT Act Section 66D and IPC Section 420. Look-Out Circular (LOC) active at international airports.`);
-                    }}
-                  >
-                    Cyber fraud FIR
-                  </button>
-                  <button
-                    type="button"
-                    className="record-chip"
-                    onClick={() => {
-                      setRawIsExample(true);
-                      setRawSourceType('police_fir');
-                      setRawTitle(`EOW-FIR-144-${activeCase}`);
-                      setRawText(`POLICE STATION: Economic Offenses Wing (EOW), Mandir Marg, New Delhi\nFIR No: 144/2026 | Date: 12-03-2026\nActs & Sections: Section 420 IPC (Cheating), Section 120B IPC (Criminal Conspiracy), read with Section 3 & 4 of Prevention of Money Laundering Act, 2002 (PMLA).\n(i) Accused Vikram Malhotra [ID:P101], Managing Director, Zenith Health Ventures Ltd. Role: Prime Syndicate Mastermind and beneficial owner of destination fund accounts.\n(ii) Accused Sanjay Agarwal [ID:P102], Financial Consultant & Hawala Remittance Mule Coordinator. Operates account ACC-AGARWAL-882 at Bank 010.\n(iii) Accused Karan Singhania [ID:P103], Dummy Director, Apex Logistics Front Corp. Operates account ACC-APEXSHELL-993 at Bank 010.\n(iv) Accused Rohit Verma [ID:P104], Operator of unauthorized digital escrow and crypto mixing channels, account ACC-VERMA-104 at Bank 010.\nAllegations: Accused Vikram Malhotra [ID:P101] utilized shell corporate vehicles to route approximately $750,000 USD of misappropriated funds through closed-loop layering transfers. Primary layering was executed through bank account 010 / ACC-MALHOTRA-771 into mule account 010 / ACC-AGARWAL-882, which was then layered into shell account 010 / ACC-APEXSHELL-993 before returning into primary beneficiary accounts under the guise of dividend reinvestment.`);
-                    }}
-                  >
-                    Zenith healthcare FIR
-                  </button>
+          <ImportPage caseId={activeCase} examples={rawExamples} exampleId={rawExampleId} onPickExample={pickRawExample}
+            docTypes={RAW_DOC_TYPES} docType={rawSourceType} setDocType={setRawSourceType}
+            title={rawTitle} setTitle={setRawTitle}
+            text={rawText} setText={value => { setRawText(value); setRawExampleId(null); setImportDone(false); }}
+            onExtract={handleRawTextImport} busy={busy || !activeCase} extracting={rawExtracting} pasteError={rawError}
+            stage={importDone || uploadFeedback?.status === 'success' ? 'done' : 'add'}
+            recentImports={list.map(r => ({ id: r.id, name: r.summary.statement_name || r.id.slice(0, 8), records: r.summary.rows_seen,
+              accepted: r.summary.accepted_new, quarantined: r.summary.quarantined, at: r.created }))}
+            onOpenQuality={() => setTab('Quality')}
+            uploadPanel={
+        <form ref={intakeForm} className="tw:grid tw:gap-4" onSubmit={upload}
+          onChange={event => {
+            if (event.target.name === 'password' || event.target.dataset.statementEdit || event.target.dataset.reportUi) return;
+            if (event.target.name === 'case') {
+              intakeRequest.current?.abort();
+              const file = event.currentTarget.elements.file.files[0];
+              if (file) inspectFile(file);
+            }
+            if (!uploading) setUploadFeedback(null);
+            setStatementCorrections({});
+            if (['case', 'file', 'kind', 'pdf_pages'].includes(event.target.name)) setStatementPage(null);
+          }}>
+          <label>
+            Authorized case
+            <select key={activeCase} name="case" aria-label="Authorized case" defaultValue={activeCase} disabled={busy}>
+              {casesList.map(c => (
+                <option key={c.case_id} value={c.case_id}>
+                  {c.case_id}
+                </option>
+              ))}
+            </select>
+          </label>
+          <RecordFilePicker name="file" accept=".pdf,.xlsx,.xls,.csv,.json,.txt,.png,.jpeg,.jpg,.tif,.tiff"
+            label="Source file" disabled={busy} onPick={file => { manualIntakeKind.current = ''; inspectFile(file); }} onClear={() => {
+              intakeRequest.current?.abort(); setIntakeProfile(null); setUploadKind(manualIntakeKind.current);
+              setStatementPage(null); setUploadFeedback(null); setStatementCorrections({});
+            }} required />
+          {intakeProfile && <p role={intakeProfile.error ? 'alert' : 'status'}>
+            {intakeProfile.loading ? 'Inspecting the file…' : intakeProfile.error ||
+              `${intakeProfile.file_type} detected. ${intakeProfile.kind ? 'Check the record format below.' : 'Choose a record format to continue.'}`}
+          </p>}
+          <label>
+            Record format
+            <select name="kind" aria-label="Record format" value={uploadKind} disabled={busy}
+              onChange={event => {
+                manualIntakeKind.current = event.target.value;
+                setUploadKind(event.target.value || intakeProfile?.kind || '');
+              }}>
+              <option value="">Identify from file</option>
+              <option value="bank-statement">Bank statement (PDF, Excel, or scan)</option>
+              <option value="calls-document">Call detail report (PDF or scan)</option>
+              <option value="wires-document">Wire transfer report (PDF or scan)</option>
+              <option value="judgment-document">English Indian court judgment (PDF or image)</option>
+              <option value="fir-document">English police FIR (PDF or image)</option>
+              {['ibm', 'narrative', 'judgment', 'cdr', 'history', 'pdf'].includes(uploadKind) &&
+                <option value={uploadKind}>Recognized structured file</option>}
+            </select>
+          </label>
+          {['calls-document', 'wires-document'].includes(uploadKind) &&
+            <ReportSettings key={uploadKind} kind={uploadKind} disabled={busy} />}
+          {uploadKind === 'bank-statement' && (
+            <>
+              <label>Statement name
+                <input name="statement_name" type="text" required maxLength={100}
+                  placeholder="e.g. Harish bank statement year 25-26" />
+              </label>
+              <div className="record-fields tw:grid tw:gap-3 tw:sm:grid-cols-2">
+                <label>Statement currency
+                  <select name="currency" defaultValue="INR">
+                    {['INR', 'USD', 'GBP', 'EUR', 'AUD', 'CAD', 'SGD', 'AED', 'JPY', 'CHF']
+                      .map(code => <option key={code}>{code}</option>)}
+                  </select>
+                </label>
+                <label>Numeric date order
+                  <select name="date_order" defaultValue="DMY">
+                    <option value="DMY">Day / month / year</option>
+                    <option value="MDY">Month / day / year</option>
+                  </select>
+                </label>
+              </div>
+              <label>PDF or TIFF pages (optional)
+                <input type="text" name="pdf_pages" placeholder="e.g. 1-10" maxLength={32}
+                  aria-describedby="statement-pages-hint" />
+                <small id="statement-pages-hint">Leave blank to read the whole file. Enter a page or range to read only those pages.</small>
+              </label>
+              <label>File password (if protected)
+                <input type="password" name="password" autoComplete="off" maxLength={1024}
+                  aria-describedby="statement-password-hint" />
+                <small id="statement-password-hint">Used for one upload. Re-enter it before retrying a protected file.</small>
+              </label>
+              <details className="statement-column-mapping">
+                <summary>Map columns manually</summary>
+                <p>Count columns left to right from 1. Enter the transaction date and either both debit and credit columns or a signed amount column. Leave all fields blank for automatic detection.</p>
+                <div className="record-fields grid gap-3 sm:grid-cols-3">
+                  {[
+                    ['date', 'Transaction date'], ['debit', 'Debit'], ['credit', 'Credit'],
+                    ['amount', 'Signed amount'], ['direction', 'Debit or credit indicator'],
+                    ['value_date', 'Value date'], ['narration', 'Details'],
+                    ['reference', 'Reference'], ['balance', 'Running balance'],
+                    ...PAYMENT_COLUMNS,
+                  ].map(([field, label]) => (
+                    <label key={field}>{label}
+                      <input name={`map_column_${field}`} type="number" min="1" max="48" placeholder="Column number" />
+                    </label>
+                  ))}
                 </div>
-                <div className="record-fields tw:grid tw:gap-3 tw:sm:grid-cols-2">
-                  <label>Document type
-                    <select value={rawSourceType} onChange={event => setRawSourceType(event.target.value)}>
-                      <option value="police_fir">Police FIR</option>
-                      <option value="court_judgment">English Indian court judgment</option>
-                      <option value="other">Other English text</option>
-                    </select>
-                  </label>
-                  <label>Source title
-                    <input value={rawTitle} maxLength={120} onChange={event => setRawTitle(event.target.value)} />
-                  </label>
-                </div>
-                <div className="record-text-meta tw:flex tw:flex-wrap tw:items-baseline tw:justify-between tw:gap-x-3">
-                  <label htmlFor="import-case-text">Case text</label>
-                  <span>{rawText.length.toLocaleString()} / 50,000 characters</span>
-                </div>
-                <textarea
-                  id="import-case-text"
-                  className="record-textarea tw:block tw:min-h-[238px] tw:w-full tw:resize-y"
-                  maxLength={50000}
-                  placeholder="Paste an FIR, judgment, or other case text here…"
-                  value={rawText}
-                  onChange={event => {
-                    setRawText(event.target.value);
-                    setRawIsExample(false);
-                  }}
-                />
-                <div className="record-actions tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
-                  <span className="record-scope">Active case <strong>{activeCase || 'No case selected'}</strong></span>
-                  <button
-                    type="button"
-                    className="record-primary"
-                    disabled={!rawText.trim() || busy}
-                    onClick={handleRawTextImport}
-                  >
-                    Extract mentions
-                  </button>
-                </div>
-              </section>
-              <section className="record-card record-upload" aria-labelledby="record-upload-title">
-                <h2 id="record-upload-title">Upload a file</h2>
-                <p>Upload your original PDF or scan. MAHA reads the document locally and suggests an import type.</p>
-                <form ref={intakeForm} className="tw:grid tw:gap-4" onSubmit={upload}
-                  onChange={event => {
-                    if (event.target.name === 'password' || event.target.dataset.statementEdit || event.target.dataset.reportUi) return;
-                    if (event.target.name === 'case') {
-                      intakeRequest.current?.abort();
-                      const file = event.currentTarget.elements.file.files[0];
-                      if (file) inspectFile(file);
-                    }
-                    if (!uploading) setUploadFeedback(null);
-                    setStatementCorrections({});
-                    if (['case', 'file', 'kind', 'pdf_pages'].includes(event.target.name)) setStatementPage(null);
-                  }}>
-                  <label>
-                    Authorized case
-                    <select key={activeCase} name="case" aria-label="Authorized case" defaultValue={activeCase} disabled={busy}>
-                      {casesList.map(c => (
-                        <option key={c.case_id} value={c.case_id}>
-                          {c.case_id}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <RecordFilePicker name="file" accept=".pdf,.xlsx,.xls,.csv,.json,.txt,.png,.jpeg,.jpg,.tif,.tiff"
-                    label="Source file" disabled={busy} onPick={file => { manualIntakeKind.current = ''; inspectFile(file); }} onClear={() => {
-                      intakeRequest.current?.abort(); setIntakeProfile(null); setUploadKind(manualIntakeKind.current);
-                      setStatementPage(null); setUploadFeedback(null); setStatementCorrections({});
-                    }} required />
-                  {intakeProfile && <p role={intakeProfile.error ? 'alert' : 'status'}>
-                    {intakeProfile.loading ? 'Inspecting the file…' : intakeProfile.error ||
-                      `${intakeProfile.file_type} detected. ${intakeProfile.kind ? 'Check the record format below.' : 'Choose a record format to continue.'}`}
-                  </p>}
-                  <label>
-                    Record format
-                    <select name="kind" aria-label="Record format" value={uploadKind} disabled={busy}
-                      onChange={event => {
-                        manualIntakeKind.current = event.target.value;
-                        setUploadKind(event.target.value || intakeProfile?.kind || '');
-                      }}>
-                      <option value="">Identify from file</option>
-                      <option value="bank-statement">Bank statement (PDF, Excel, or scan)</option>
-                      <option value="calls-document">Call detail report (PDF or scan)</option>
-                      <option value="wires-document">Wire transfer report (PDF or scan)</option>
-                      <option value="judgment-document">English Indian court judgment (PDF or image)</option>
-                      <option value="fir-document">English police FIR (PDF or image)</option>
-                      {['ibm', 'narrative', 'judgment', 'cdr', 'history', 'pdf'].includes(uploadKind) &&
-                        <option value={uploadKind}>Recognized structured file</option>}
-                    </select>
-                  </label>
-                  {['calls-document', 'wires-document'].includes(uploadKind) &&
-                    <ReportSettings key={uploadKind} kind={uploadKind} disabled={busy} />}
-                  {uploadKind === 'bank-statement' && (
-                    <>
-                      <label>Statement name
-                        <input name="statement_name" type="text" required maxLength={100}
-                          placeholder="e.g. Harish bank statement year 25-26" />
-                      </label>
-                      <div className="record-fields tw:grid tw:gap-3 tw:sm:grid-cols-2">
-                        <label>Statement currency
-                          <select name="currency" defaultValue="INR">
-                            {['INR', 'USD', 'GBP', 'EUR', 'AUD', 'CAD', 'SGD', 'AED', 'JPY', 'CHF']
-                              .map(code => <option key={code}>{code}</option>)}
-                          </select>
-                        </label>
-                        <label>Numeric date order
-                          <select name="date_order" defaultValue="DMY">
-                            <option value="DMY">Day / month / year</option>
-                            <option value="MDY">Month / day / year</option>
-                          </select>
-                        </label>
-                      </div>
-                      <label>PDF or TIFF pages (optional)
-                        <input type="text" name="pdf_pages" placeholder="e.g. 1-10" maxLength={32}
-                          aria-describedby="statement-pages-hint" />
-                        <small id="statement-pages-hint">Leave blank to read the whole file. Enter a page or range to read only those pages.</small>
-                      </label>
-                      <label>File password (if protected)
-                        <input type="password" name="password" autoComplete="off" maxLength={1024}
-                          aria-describedby="statement-password-hint" />
-                        <small id="statement-password-hint">Used for one upload. Re-enter it before retrying a protected file.</small>
-                      </label>
-                      <details className="statement-column-mapping">
-                        <summary>Map columns manually</summary>
-                        <p>Count columns left to right from 1. Enter the transaction date and either both debit and credit columns or a signed amount column. Leave all fields blank for automatic detection.</p>
-                        <div className="record-fields grid gap-3 sm:grid-cols-3">
-                          {[
-                            ['date', 'Transaction date'], ['debit', 'Debit'], ['credit', 'Credit'],
-                            ['amount', 'Signed amount'], ['direction', 'Debit or credit indicator'],
-                            ['value_date', 'Value date'], ['narration', 'Details'],
-                            ['reference', 'Reference'], ['balance', 'Running balance'],
-                            ...PAYMENT_COLUMNS,
-                          ].map(([field, label]) => (
-                            <label key={field}>{label}
-                              <input name={`map_column_${field}`} type="number" min="1" max="48" placeholder="Column number" />
-                            </label>
-                          ))}
-                        </div>
-                        <button type="submit" className="record-secondary" value="statement-page" disabled={!activeCase || busy || uploading}>View PDF or scan page</button>
-                        {statementPage && (
-                          <figure className="statement-layout-view">
-                            <figcaption>Page {statementPage.number}. Click between columns to place a divider, or enter the percentages below.</figcaption>
-                            <div className="statement-layout-page" onClick={event => {
-                              const rect = event.currentTarget.getBoundingClientRect();
-                              const percentage = Math.round(1000 * (event.clientX - rect.left) / rect.width) / 10;
-                              if (uploading || percentage <= 0 || percentage >= 100) return;
-                              const values = statementDividers.split(',').map(Number).filter(value => value > 0 && value < 100);
-                              if (values.length < 47) {
-                                setStatementDividers([...new Set([...values, percentage])].sort((a, b) => a - b).join(', '));
-                                setUploadFeedback(null);
-                                setStatementCorrections({});
-                              }
-                            }}>
-                              <img src={statementPage.url} alt={`Statement page ${statementPage.number}`} draggable={false} />
-                              {statementDividers.split(',').map(Number).filter(value => value > 0 && value < 100).map((value, index) => (
-                                <span key={index} className="statement-layout-divider" style={{ left: `${value}%` }} aria-hidden />
-                              ))}
-                            </div>
-                          </figure>
-                        )}
-                        <label>PDF or image column dividers (optional)
-                          <input name="map_dividers" type="text" maxLength={300} value={statementDividers}
-                            onChange={event => setStatementDividers(event.target.value)} placeholder="e.g. 12, 24, 61, 74, 87" aria-describedby="statement-dividers-hint" />
-                          <small id="statement-dividers-hint">For borderless tables, enter each divider as a percentage of the page width from the left. Leave blank when the table has visible borders.</small>
-                        </label>
-                      </details>
-                    </>
-                  )}
-                  <div className="flex flex-wrap items-center gap-2">
-                    {uploadKind === 'bank-statement' && (
-                      <button className="record-secondary" value="statement-preview" disabled={!activeCase || busy || uploading || intakeProfile?.loading}>
-                        Preview transactions
-                      </button>
-                    )}
-                    {uploadKind === 'bank-statement' && uploadFeedback?.accepted > 0 && (
-                      <button className={uploadFeedback.graphImpact?.fits ? 'record-secondary' : 'record-primary'}
-                        value="statement-evidence" disabled={!activeCase || busy || uploading}>
-                        Save as statement evidence
-                      </button>
-                    )}
-                    <button className="record-primary" value="preview-report" disabled={!activeCase || !uploadKind || busy || uploading || intakeProfile?.loading || uploadFeedback?.graphImpact?.fits === false}>
-                      {uploading ? 'Reading…' : ['calls-document', 'wires-document'].includes(uploadKind) ? 'Review extracted rows'
-                        : uploadKind === 'bank-statement' ? 'Import to case graph' : 'Validate and import'}
-                    </button>
-                  </div>
-                  {uploadFeedback && (
-                    <div className="record-upload-feedback" data-status={uploadFeedback.status}
-                      role={uploadFeedback.status === 'error' ? 'alert' : 'status'}>
-                      {uploadFeedback.message}
-                    </div>
-                  )}
-                  {uploadFeedback?.report && ['calls-document', 'wires-document'].includes(uploadKind) && (
-                    <>
-                      <ReportPreview key={uploadFeedback.report.review_digest} preview={uploadFeedback.report} api={api} kind={uploadKind} />
-                      <button className="record-primary" value="save-report" disabled={busy || !uploadFeedback.report.accepted}>
-                        Save reviewed records
-                      </button>
-                    </>
-                  )}
-                  {uploadFeedback?.callImportId && <button type="button" className="record-secondary"
-                    onClick={() => navigate(`/app/call-flow/${encodeURIComponent(uploadFeedback.callImportId)}`)}>Open call report explorer</button>}
-                  {uploadFeedback?.graphImpact && (
-                    <p className="statement-graph-impact">
-                      Case graph · {uploadFeedback.graphImpact.nodes.current.toLocaleString()} current nodes · {uploadFeedback.graphImpact.nodes.projected.toLocaleString()} after import · {uploadFeedback.graphImpact.nodes.limit.toLocaleString()} limit.
-                      {uploadFeedback.graphImpact.fits === false && ' Save as statement evidence to review the full file in Quality and the financial explorer.'}
-                    </p>
-                  )}
-                  {uploadFeedback?.inferredPages?.length > 0 && (
-                    <p>Column mapping was inferred from matching running balances on {uploadFeedback.inferredPages.length > 1 ? 'pages' : 'page'} {uploadFeedback.inferredPages.join(', ')}.</p>
-                  )}
-                  <StatementPageCoverage pages={uploadFeedback?.pageCoverage} pageRange={uploadFeedback?.pageRange} />
-                  <StatementReconciliation result={uploadFeedback?.reconciliation} />
-                  {uploadFeedback?.balanceChecks && (
-                    <p>Running balances · {uploadFeedback.balanceChecks.matched} matched · {uploadFeedback.balanceChecks.mismatched} mismatched · {uploadFeedback.balanceChecks.unverified} unverified</p>
-                  )}
-                  {uploadFeedback?.recoveredLayoutRows > 0 && (
-                    <p>Another reader recovered {uploadFeedback.recoveredLayoutRows} {uploadFeedback.recoveredLayoutRows === 1 ? 'row' : 'rows'} after checking for agreement with the first reader.</p>
-                  )}
-                  {uploadFeedback?.inferredSheets?.length > 0 && (
-                    <p>Column mapping was inferred from matching running balances in {uploadFeedback.inferredSheets.join(', ')}.</p>
-                  )}
-                  {!!Object.keys(statementCorrections).length && (
-                    <div className="statement-ledger-paging">
-                      <span>{Object.keys(statementCorrections).length} rows edited. Preview again to check the changes.</span>
-                      <Button type="button" size="sm" variant="outline" disabled={uploading} onClick={() => {
-                        setStatementCorrections({});
+                <button type="submit" className="record-secondary" value="statement-page" disabled={!activeCase || busy || uploading}>View PDF or scan page</button>
+                {statementPage && (
+                  <figure className="statement-layout-view">
+                    <figcaption>Page {statementPage.number}. Click between columns to place a divider, or enter the percentages below.</figcaption>
+                    <div className="statement-layout-page" onClick={event => {
+                      const rect = event.currentTarget.getBoundingClientRect();
+                      const percentage = Math.round(1000 * (event.clientX - rect.left) / rect.width) / 10;
+                      if (uploading || percentage <= 0 || percentage >= 100) return;
+                      const values = statementDividers.split(',').map(Number).filter(value => value > 0 && value < 100);
+                      if (values.length < 47) {
+                        setStatementDividers([...new Set([...values, percentage])].sort((a, b) => a - b).join(', '));
                         setUploadFeedback(null);
-                      }}>Clear edits</Button>
+                        setStatementCorrections({});
+                      }
+                    }}>
+                      <img src={statementPage.url} alt={`Statement page ${statementPage.number}`} draggable={false} />
+                      {statementDividers.split(',').map(Number).filter(value => value > 0 && value < 100).map((value, index) => (
+                        <span key={index} className="statement-layout-divider" style={{ left: `${value}%` }} aria-hidden />
+                      ))}
                     </div>
-                  )}
-                  {uploadFeedback?.rows?.length > 0 && (
-                    <div className="statement-preview-table" role="region" aria-label="Statement transaction preview" tabIndex={0}>
-                      <table>
-                        <thead><tr>{['Source', 'Transaction date', 'Value date', 'Details', 'Reference',
-                          ...statementPaymentColumns.map(([, label]) => label), 'Debit', 'Credit', 'Raw amount', 'Balance', 'Review'].map(label => (
-                          <th key={label} scope="col">{label}</th>
-                        ))}</tr></thead>
-                        <tbody>{uploadFeedback.rows.map((row, index) => {
-                          const { locator, fields, normalized, error, balance_check, corrected } = row;
-                          return (
-                          <tr key={index}>
-                            <td>{locator.sheet || `Page ${locator.page}`} · row {locator.row}
-                              {locator.header_page && <div>Headings from page {locator.header_page}</div>}
-                              {locator.continuation && <div>Continued on page {locator.continuation.page}</div>}
-                            </td>
-                            <td>{statementField(row, 'date', 'Transaction date', fields.date)}</td>
-                            <td>{fields.value_date || '—'}</td>
-                            <td>{fields.narration || '—'}</td>
-                            <td>{fields.reference || '—'}</td>
-                            {statementPaymentColumns.map(([key]) => <td key={key}>{fields[key] || '—'}</td>)}
-                            <td>{statementField(row, 'debit', 'Debit', normalized?.debit ?? fields.debit)}</td>
-                            <td>{statementField(row, 'credit', 'Credit', normalized?.credit ?? fields.credit)}</td>
-                            <td>{statementField(row, 'amount', 'Amount', fields.amount)}
-                              {row.repairable?.includes('direction') && (
-                                <div>{statementField(row, 'direction', 'Debit or credit indicator', fields.direction)}</div>
-                              )}
-                            </td>
-                            <td>{fields.balance || '—'}</td>
-                            <td>{error || balance_check}{corrected && <small>Reviewed correction</small>}</td>
-                          </tr>
-                          );
-                        })}</tbody>
-                      </table>
-                    </div>
-                  )}
-                </form>
-              </section>
-            </RecordIntakeModes>
+                  </figure>
+                )}
+                <label>PDF or image column dividers (optional)
+                  <input name="map_dividers" type="text" maxLength={300} value={statementDividers}
+                    onChange={event => setStatementDividers(event.target.value)} placeholder="e.g. 12, 24, 61, 74, 87" aria-describedby="statement-dividers-hint" />
+                  <small id="statement-dividers-hint">For borderless tables, enter each divider as a percentage of the page width from the left. Leave blank when the table has visible borders.</small>
+                </label>
+              </details>
+            </>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {uploadKind === 'bank-statement' && (
+              <button className="record-secondary" value="statement-preview" disabled={!activeCase || busy || uploading || intakeProfile?.loading}>
+                Preview transactions
+              </button>
+            )}
+            {uploadKind === 'bank-statement' && uploadFeedback?.accepted > 0 && (
+              <button className={uploadFeedback.graphImpact?.fits ? 'record-secondary' : 'record-primary'}
+                value="statement-evidence" disabled={!activeCase || busy || uploading}>
+                Save as statement evidence
+              </button>
+            )}
+            <button className="record-primary" value="preview-report" disabled={!activeCase || !uploadKind || busy || uploading || intakeProfile?.loading || uploadFeedback?.graphImpact?.fits === false}>
+              {uploading ? 'Reading…' : ['calls-document', 'wires-document'].includes(uploadKind) ? 'Review extracted rows'
+                : uploadKind === 'bank-statement' ? 'Import to case graph' : 'Validate and import'}
+            </button>
           </div>
+          {uploadFeedback && (
+            <div className="record-upload-feedback" data-status={uploadFeedback.status}
+              role={uploadFeedback.status === 'error' ? 'alert' : 'status'}>
+              {uploadFeedback.message}
+            </div>
+          )}
+          {uploadFeedback?.report && ['calls-document', 'wires-document'].includes(uploadKind) && (
+            <>
+              <ReportPreview key={uploadFeedback.report.review_digest} preview={uploadFeedback.report} api={api} kind={uploadKind} />
+              <button className="record-primary" value="save-report" disabled={busy || !uploadFeedback.report.accepted}>
+                Save reviewed records
+              </button>
+            </>
+          )}
+          {uploadFeedback?.callImportId && <button type="button" className="record-secondary"
+            onClick={() => navigate(`/app/call-flow/${encodeURIComponent(uploadFeedback.callImportId)}`)}>Open call report explorer</button>}
+          {uploadFeedback?.graphImpact && (
+            <p className="statement-graph-impact">
+              Case graph · {uploadFeedback.graphImpact.nodes.current.toLocaleString()} current nodes · {uploadFeedback.graphImpact.nodes.projected.toLocaleString()} after import · {uploadFeedback.graphImpact.nodes.limit.toLocaleString()} limit.
+              {uploadFeedback.graphImpact.fits === false && ' Save as statement evidence to review the full file in Quality and the financial explorer.'}
+            </p>
+          )}
+          {uploadFeedback?.inferredPages?.length > 0 && (
+            <p>Column mapping was inferred from matching running balances on {uploadFeedback.inferredPages.length > 1 ? 'pages' : 'page'} {uploadFeedback.inferredPages.join(', ')}.</p>
+          )}
+          <StatementPageCoverage pages={uploadFeedback?.pageCoverage} pageRange={uploadFeedback?.pageRange} />
+          <StatementReconciliation result={uploadFeedback?.reconciliation} />
+          {uploadFeedback?.balanceChecks && (
+            <p>Running balances · {uploadFeedback.balanceChecks.matched} matched · {uploadFeedback.balanceChecks.mismatched} mismatched · {uploadFeedback.balanceChecks.unverified} unverified</p>
+          )}
+          {uploadFeedback?.recoveredLayoutRows > 0 && (
+            <p>Another reader recovered {uploadFeedback.recoveredLayoutRows} {uploadFeedback.recoveredLayoutRows === 1 ? 'row' : 'rows'} after checking for agreement with the first reader.</p>
+          )}
+          {uploadFeedback?.inferredSheets?.length > 0 && (
+            <p>Column mapping was inferred from matching running balances in {uploadFeedback.inferredSheets.join(', ')}.</p>
+          )}
+          {!!Object.keys(statementCorrections).length && (
+            <div className="statement-ledger-paging">
+              <span>{Object.keys(statementCorrections).length} rows edited. Preview again to check the changes.</span>
+              <Button type="button" size="sm" variant="outline" disabled={uploading} onClick={() => {
+                setStatementCorrections({});
+                setUploadFeedback(null);
+              }}>Clear edits</Button>
+            </div>
+          )}
+          {uploadFeedback?.rows?.length > 0 && (
+            <div className="statement-preview-table" role="region" aria-label="Statement transaction preview" tabIndex={0}>
+              <table>
+                <thead><tr>{['Source', 'Transaction date', 'Value date', 'Details', 'Reference',
+                  ...statementPaymentColumns.map(([, label]) => label), 'Debit', 'Credit', 'Raw amount', 'Balance', 'Review'].map(label => (
+                  <th key={label} scope="col">{label}</th>
+                ))}</tr></thead>
+                <tbody>{uploadFeedback.rows.map((row, index) => {
+                  const { locator, fields, normalized, error, balance_check, corrected } = row;
+                  return (
+                  <tr key={index}>
+                    <td>{locator.sheet || `Page ${locator.page}`} · row {locator.row}
+                      {locator.header_page && <div>Headings from page {locator.header_page}</div>}
+                      {locator.continuation && <div>Continued on page {locator.continuation.page}</div>}
+                    </td>
+                    <td>{statementField(row, 'date', 'Transaction date', fields.date)}</td>
+                    <td>{fields.value_date || '—'}</td>
+                    <td>{fields.narration || '—'}</td>
+                    <td>{fields.reference || '—'}</td>
+                    {statementPaymentColumns.map(([key]) => <td key={key}>{fields[key] || '—'}</td>)}
+                    <td>{statementField(row, 'debit', 'Debit', normalized?.debit ?? fields.debit)}</td>
+                    <td>{statementField(row, 'credit', 'Credit', normalized?.credit ?? fields.credit)}</td>
+                    <td>{statementField(row, 'amount', 'Amount', fields.amount)}
+                      {row.repairable?.includes('direction') && (
+                        <div>{statementField(row, 'direction', 'Debit or credit indicator', fields.direction)}</div>
+                      )}
+                    </td>
+                    <td>{fields.balance || '—'}</td>
+                    <td>{error || balance_check}{corrected && <small>Reviewed correction</small>}</td>
+                  </tr>
+                  );
+                })}</tbody>
+              </table>
+            </div>
+          )}
+        </form>
+            } />
         )}
 
         {tab === 'Quality' && (
-          <section className="panel">
-            <div className="panel-head">
-              <h2>Import quality ledger</h2>
-            </div>
-            {list.filter((r, index) => !r.summary.statement_settings || list.findIndex(prior => (
+          <QualityPage
+            rows={list.filter((r, index) => !r.summary.statement_settings || list.findIndex(prior => (
               prior.summary.statement_settings && prior.case_id === r.case_id && prior.source_id === r.source_id
-            )) === index).map(r => (
-              <article className={r.summary.statement_settings ? 'lead statement-import-card' : 'lead'} key={r.id}>
-                <div>
-                  <h3>
-                    {r.summary.statement_settings ? r.summary.statement_name || 'Bank statement' : `${r.case_id} · ${r.id.slice(0, 8)}`}
-                  </h3>
-                  <p>
-                    {r.summary.statement_settings && `${r.case_id} · Latest import · `}{r.summary.rows_seen} records · {r.summary.accepted_new} accepted · {r.summary.recognized_repeat} repeats · {r.summary.quarantined} quarantined
-                  </p>
-                  {r.summary.legal_mentions?.length > 0 && (
-                    <details>
-                      <summary>{r.summary.legal_mentions.length} legal mentions to review</summary>
-                      {r.summary.legal_mentions.map(({ evidence_id, label }) => (
-                        <button key={evidence_id} className="source-button" onClick={() => {
-                          selectItem({ label, reason: 'Original model extraction from this judgment' });
-                          evidence(evidence_id);
-                        }}>{label} ↗</button>
-                      ))}
-                    </details>
-                  )}
-                  {r.summary.text_mentions?.length > 0 && (
-                    <details>
-                      <summary>{r.summary.text_mentions.length} text observations</summary>
-                      {r.summary.text_mentions.map(({ evidence_id, label }) => (
-                        <button key={evidence_id} className="source-button" onClick={() => {
-                          selectItem({ label, reason: 'Source observation from pasted text' });
-                          evidence(evidence_id);
-                        }}>{label} ↗</button>
-                      ))}
-                    </details>
-                  )}
-                  {r.summary.statement_settings && (
-                    <StatementImportRows batch={r} api={api} onOpenFlow={() => {
-                      navigate(`/app/statement-flow/${encodeURIComponent(r.id)}`);
-                    }} onEvidence={(id, label) => {
-                      selectItem({ label, reason: 'Bank statement transaction as recorded in the source' });
-                      evidence(id);
-                    }} onChanged={message => {
-                      if (sessionToken.current === token) {
-                        if (message) setNotice(message);
-                        selectItem(null);
-                        load(activeCase);
-                      }
-                    }} />
-                  )}
-                  {r.summary.report_review?.kind === 'calls' && (
-                    <button className="quiet" onClick={() => navigate(`/app/call-flow/${encodeURIComponent(r.id)}`)}>
-                      Open call report explorer
-                    </button>
-                  )}
-                  {r.summary.report_review?.kind === 'wires' && <SavedWireRows importId={r.id} api={api}
-                    onEvidence={id => {
-                      selectItem({ label: 'Wire transfer', reason: 'Reviewed wire report row' });
-                      evidence(id);
-                    }} />}
-                  {r.summary.issues.map((x, i) => (
-                    <p key={i} className="error">
-                      {JSON.stringify(x.locator)}: {x.reason}
-                    </p>
-                  ))}
-                </div>
-                <time>{new Date(r.created).toLocaleString()}</time>
-              </article>
-            ))}
-          </section>
+            )) === index)}
+            onOpenAudit={batch => { setAuditQuery(batch.id); setTab('Audit'); }}
+            renderRecords={r => {
+              const parts = [
+                r.summary.legal_mentions?.length > 0 && (
+                  <details key="legal">
+                    <summary>{r.summary.legal_mentions.length} legal mentions to review</summary>
+                    {r.summary.legal_mentions.map(({ evidence_id, label }) => (
+                      <button key={evidence_id} className="source-button" onClick={() => {
+                        selectItem({ label, reason: 'Original model extraction from this judgment' });
+                        evidence(evidence_id);
+                      }}>{label} ↗</button>
+                    ))}
+                  </details>
+                ),
+                r.summary.text_mentions?.length > 0 && (
+                  <details key="text">
+                    <summary>{r.summary.text_mentions.length} text observations</summary>
+                    {r.summary.text_mentions.map(({ evidence_id, label }) => (
+                      <button key={evidence_id} className="source-button" onClick={() => {
+                        selectItem({ label, reason: 'Source observation from pasted text' });
+                        evidence(evidence_id);
+                      }}>{label} ↗</button>
+                    ))}
+                  </details>
+                ),
+                r.summary.statement_settings && (
+                  <StatementImportRows key="statement" batch={r} api={api} onOpenFlow={() => {
+                    navigate(`/app/statement-flow/${encodeURIComponent(r.id)}`);
+                  }} onEvidence={(id, label) => {
+                    selectItem({ label, reason: 'Bank statement transaction as recorded in the source' });
+                    evidence(id);
+                  }} onChanged={message => {
+                    if (sessionToken.current === token) {
+                      if (message) setNotice(message);
+                      selectItem(null);
+                      load(activeCase);
+                    }
+                  }} />
+                ),
+                r.summary.report_review?.kind === 'calls' && (
+                  <button key="calls" className="quiet" onClick={() => navigate(`/app/call-flow/${encodeURIComponent(r.id)}`)}>
+                    Open call report explorer
+                  </button>
+                ),
+                r.summary.report_review?.kind === 'wires' && <SavedWireRows key="wires" importId={r.id} api={api}
+                  onEvidence={id => {
+                    selectItem({ label: 'Wire transfer', reason: 'Reviewed wire report row' });
+                    evidence(id);
+                  }} />,
+              ].filter(Boolean);
+              return parts.length ? parts : null;
+            }} />
         )}
 
         {tab === 'Audit' && (
-          <section className="panel">
-            <div className="panel-head">
-              <h2>Activity history</h2>
-            </div>
-            {list.map(r => (
-              <article className="lead tw:flex tw:flex-wrap tw:items-center tw:gap-x-4 tw:gap-y-1" key={r.id}>
-                <strong className="tw:capitalize">{(r.action || '').replaceAll('_', ' ')}</strong>
-                <span className="tw:font-mono tw:text-[13px] tw:opacity-75">
-                  {r.actor} · {r.case_id}
-                </span>
-                <time className="tw:ml-auto tw:text-[13px] tw:opacity-75 tw:tabular-nums">{new Date(r.at).toLocaleString()}</time>
-              </article>
-            ))}
-          </section>
+          <AuditPage rows={list} caseId={activeCase} query={auditQuery} setQuery={setAuditQuery} />
         )}
 
         <footer>

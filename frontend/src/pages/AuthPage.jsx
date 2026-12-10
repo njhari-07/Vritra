@@ -1,8 +1,8 @@
 import React, { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { SignIn, SignUp } from '@clerk/react';
-import BrandMark from '../components/BrandMark';
-import DynamicBrand from '../components/DynamicBrand';
+import CaseMark from '../components/CaseMark';
+import ThemeToggle from '../components/ThemeToggle';
 
 const HeroScene = lazy(() => import('../components/three/HeroScene'));
 
@@ -12,8 +12,9 @@ export default function AuthPage({ mode }) {
       <div className="tw:fixed tw:inset-0 tw:opacity-85" aria-hidden="true">
         <Suspense fallback={null}><HeroScene dim /></Suspense>
       </div>
-      <header className="tw:fixed! tw:inset-x-0 tw:top-0 tw:z-30 tw:m-0 tw:flex tw:items-center tw:border-0 tw:px-[max(16px,4vw)] tw:py-3.5 tw:shadow-none tw:backdrop-blur-[8px] tw:lp-nav-fade">
-        <Link to="/" className="tw:inline-flex tw:items-center tw:text-ink tw:no-underline"><DynamicBrand size={22} textClassName="tw:font-display tw:text-[19px] tw:font-bold tw:tracking-[0.04em] tw:text-white" /></Link>
+      <header className="tw:fixed! tw:inset-x-0 tw:top-0 tw:z-30 tw:m-0 tw:flex tw:items-center tw:justify-between tw:border-0 tw:px-[max(16px,4vw)] tw:py-3.5 tw:shadow-none tw:backdrop-blur-[8px] tw:lp-nav-fade">
+        <Link to="/" className="tw:inline-flex tw:items-center tw:gap-2 tw:font-display tw:text-[19px] tw:font-bold tw:tracking-[0.04em] tw:text-ink tw:no-underline"><CaseMark size={24} />VRITRA</Link>
+        <ThemeToggle />
       </header>
       <main className="tw:relative tw:z-[1] tw:flex tw:flex-1 tw:flex-col tw:items-center tw:justify-center tw:gap-[18px] tw:px-4 tw:pt-[110px] tw:pb-12">
         {mode === 'sign-up'

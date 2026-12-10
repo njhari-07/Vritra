@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-route
 import { ClerkProvider } from '@clerk/react';
 import { CLERK_KEY, clerkEnabled, clerkAppearance, RequireAuth, UserSlot, Splash } from './auth';
 import Landing from './pages/Landing';
+import { useTheme } from './theme';
 import './index.css'; // Tailwind (tw:) + shadcn theme + legacy CSS
 
 // The workspace (vis-network, three.js) loads only when someone opens /app.
@@ -28,13 +29,14 @@ function AppRoutes() {
 
 function ClerkWithRouter({ children }) {
   const navigate = useNavigate();
+  const { palette, dark } = useTheme();
   return (
     <ClerkProvider
       publishableKey={CLERK_KEY}
       routerPush={to => navigate(to)}
       routerReplace={to => navigate(to, { replace: true })}
       afterSignOutUrl="/"
-      appearance={clerkAppearance}
+      appearance={clerkAppearance(palette, dark)}
     >
       {children}
     </ClerkProvider>

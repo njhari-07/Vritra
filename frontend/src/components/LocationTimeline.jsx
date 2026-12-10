@@ -112,7 +112,9 @@ function ProximitySearch({ api, path, subjects, from, to, onSource }) {
   </details>;
 }
 
-export default function LocationTimeline({ events, caseId, api, onEvent, onEvidence, onChanged }) {
+// Owns the synthetic-coordinate state. Renders through `children({ tools, timeline, openEvent })`
+// so the page can place the tools and the (window-filtered) event list where it wants them.
+export default function LocationTimeline({ events, caseId, api, onEvent, onEvidence, onChanged, children }) {
   const [rows, setRows] = useState([]);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -185,53 +187,43 @@ export default function LocationTimeline({ events, caseId, api, onEvent, onEvide
     onEvidence(row.id, label(row));
   }
 
-  return <div className="location-timeline">
-    <details className="panel synthetic-location-tools">
-      <summary>Synthetic coordinate tools</summary>
-      <p>Synthetic observations only. Circles show reported accuracy areas. Subject labels come from the source.</p>
-      <form className="location-upload" onSubmit={event => {
-        event.preventDefault();
-        if (confirmed) save(event.currentTarget.elements.locations.files[0]);
-      }}>
-        <label>Synthetic location CSV<input type="file" name="locations" accept=".csv,text/csv" required /></label>
-        <label className="location-confirm"><input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />I confirm the rows are synthetic</label>
-        <div className="location-actions">
-          <Button size="sm" type="submit" disabled={!caseId || saving || !confirmed}>Import CSV</Button>
-          <Button size="sm" type="button" variant="outline" onClick={downloadTemplate} disabled={!caseId}>Download template</Button>
-          <Button size="sm" type="button" variant="outline" onClick={() => save(undefined, true)} disabled={!caseId || saving}>Load synthetic scenario</Button>
-        </div>
-      </form>
-      {notice && <p role="status">{notice}</p>}
-      {error && <p role="alert" className="error">{error}</p>}
-      {rows.length > 0 && <>
-        <div className="location-controls">
-          <label>Subject<select value={subject} onChange={event => setSubject(event.target.value)}>
-            <option value="">All subjects</option>{subjects.map(item => <option key={item}>{item}</option>)}
-          </select></label>
-          <label>From (IST)<input type="datetime-local" step="1" value={from} onChange={event => { setFrom(event.target.value); setCursor(null); }} /></label>
-          <label>Through (IST)<input type="datetime-local" step="1" value={to} onChange={event => { setTo(event.target.value); setCursor(null); }} /></label>
-        </div>
-        {steps.length > 0 && <label className="location-slider">Timeline cursor · {formatCaseTime(steps[index])}
-          <input type="range" min="0" max={steps.length - 1} value={index} onChange={event => setCursor(Number(event.target.value))} />
-        </label>}
-        <CoordinateGrid rows={rows} visible={visible} selected={selected} onSource={open} />
-        <ProximitySearch key={`${start}/${end}/${revision}`} api={api} path={path} subjects={subjects} from={start} to={end} onSource={open} />
-      </>}
-    </details>
-    <section className="panel" id="recorded-event-list" aria-label="Recorded events">
-      <div className="panel-head"><h2>Recorded events ({caseId})</h2></div>
-      {timeline.map(event => <article className="lead" key={event.id} data-selected={selected === event.id}>
-        <span><time dateTime={event.event_time}>{formatCaseTime(event.event_time, event.time_basis)}</time>
-          {event.end_time && <> – <time dateTime={event.end_time}>{formatCaseTime(event.end_time, event.time_basis)}</time></>}
-        </span>
-        <strong>{event.label}{event.end_time && <small className="location-range">Reported time range</small>}</strong>
-        <button className="quiet" onClick={() => {
-          if (event.kind === 'location' && visibleById.has(event.observation_id)) open(visibleById.get(event.observation_id));
-          else if (event.kind) onEvidence(event.evidence_ids[0], event.label);
-          else onEvent(event);
-        }}>View source</button>
-      </article>)}
-      {!timeline.length && <p className="empty">No dated events in this view.</p>}
-    </section>
+  function openEvent(event) {
+    if (event.kind === 'location' && visibleById.has(event.observation_id)) open(visibleById.get(event.observation_id));
+    else if (event.kind) onEvidence(event.evidence_ids[0], event.label);
+    else onEvent(event);
+  }
+
+  const tools = <div className="location-timeline synthetic-location-tools">
+    <p>Synthetic observations only. Circles show reported accuracy areas. Subject labels come from the source.</p>
+    <form className="location-upload" onSubmit={event => {
+      event.preventDefault();
+      if (confirmed) save(event.currentTarget.elements.locations.files[0]);
+    }}>
+      <label>Synthetic location CSV<input type="file" name="locations" accept=".csv,text/csv" required /></label>
+      <label className="location-confirm"><input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />I confirm the rows are synthetic</label>
+      <div className="location-actions">
+        <Button size="sm" type="submit" disabled={!caseId || saving || !confirmed}>Import CSV</Button>
+        <Button size="sm" type="button" variant="outline" onClick={downloadTemplate} disabled={!caseId}>Download template</Button>
+        <Button size="sm" type="button" variant="outline" onClick={() => save(undefined, true)} disabled={!caseId || saving}>Load synthetic scenario</Button>
+      </div>
+    </form>
+    {notice && <p role="status">{notice}</p>}
+    {error && <p role="alert" className="error">{error}</p>}
+    {rows.length > 0 && <>
+      <div className="location-controls">
+        <label>Subject<select value={subject} onChange={event => setSubject(event.target.value)}>
+          <option value="">All subjects</option>{subjects.map(item => <option key={item}>{item}</option>)}
+        </select></label>
+        <label>From (IST)<input type="datetime-local" step="1" value={from} onChange={event => { setFrom(event.target.value); setCursor(null); }} /></label>
+        <label>Through (IST)<input type="datetime-local" step="1" value={to} onChange={event => { setTo(event.target.value); setCursor(null); }} /></label>
+      </div>
+      {steps.length > 0 && <label className="location-slider">Timeline cursor · {formatCaseTime(steps[index])}
+        <input type="range" min="0" max={steps.length - 1} value={index} onChange={event => setCursor(Number(event.target.value))} />
+      </label>}
+      <CoordinateGrid rows={rows} visible={visible} selected={selected} onSource={open} />
+      <ProximitySearch key={`${start}/${end}/${revision}`} api={api} path={path} subjects={subjects} from={start} to={end} onSource={open} />
+    </>}
   </div>;
+
+  return children({ tools, timeline, openEvent, filtered: rows.length > 0 && timeline.length !== events.length });
 }

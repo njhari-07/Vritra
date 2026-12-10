@@ -1,26 +1,28 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { clerkEnabled } from '../auth';
-import BrandMark from '../components/BrandMark';
+import CaseMark from '../components/CaseMark';
 import GraphStory from '../components/landing/GraphStory';
 import { ILLUSTRATION, RECORDS } from '../components/landing/illustration';
 import { cn } from '../lib/utils';
+import ThemeToggle from '../components/ThemeToggle';
 
 const HeroScene = lazy(() => import('../components/three/HeroScene'));
 
-/* Shared class lists (Tailwind, prefixed `tw:`). Colours follow "Case File Night":
-   gold = evidence/CTAs/accounts, blue = people/links/focus, coral = money loops only,
-   teal = phones/verified, violet = places/needs review. */
+/* Shared class lists (Tailwind, prefixed `tw:`). Colours follow the case palette (index.css)
+   and switch with the light/dark theme. Class names keep their old short names:
+   gold and blue = amber accent (people, links, focus), cta = amber button, account = blue,
+   coral = rose (money loops only), teal = signal (phones/verified), violet = places/needs review. */
 // Legacy CSS styles every <button>/<a>; these classes override what matters.
 const BTN = 'tw:inline-flex tw:min-h-11 tw:items-center tw:justify-center tw:gap-2 tw:rounded-[10px] tw:border tw:border-transparent tw:px-5 tw:py-0 tw:text-[15px] tw:font-semibold tw:no-underline tw:transition-[translate,box-shadow,background-color,border-color] tw:duration-200 tw:hover:-translate-y-0.5';
-const BTN_PRIMARY = 'tw:bg-[#F59E0B] tw:text-[#0B0F19] tw:shadow-[0_10px_30px_-12px_rgb(245_158_11/70%)] tw:hover:bg-[#FFAF2B] tw:hover:shadow-[0_16px_38px_-12px_rgb(245_158_11/85%)] tw:motion-reduce:hover:translate-y-0';
+const BTN_PRIMARY = 'tw:bg-cta tw:text-on-cta tw:shadow-[0_10px_30px_-12px_rgb(242_181_68/70%)] tw:hover:brightness-105 tw:hover:shadow-[0_16px_38px_-12px_rgb(242_181_68/85%)] tw:motion-reduce:hover:translate-y-0';
 const BTN_GHOST = 'tw:border-line tw:bg-surface/70 tw:text-ink tw:hover:border-blue';
 const EYEBROW = 'tw:m-0 tw:mb-[18px] tw:inline-flex tw:items-center tw:gap-2.5 tw:font-mono tw:text-xs tw:tracking-[0.12em] tw:text-gold tw:uppercase';
 const H2 = 'tw:m-0 tw:font-display tw:font-bold tw:tracking-[-0.03em] tw:text-balance';
 const CHIP = 'tw:rounded-full tw:border tw:border-line tw:px-2.5 tw:py-1 tw:text-xs tw:text-ink-3';
 const TAG = {
   person: 'tw:text-blue tw:border-blue/45 tw:bg-blue/10',
-  account: 'tw:text-gold tw:border-gold/45 tw:bg-gold/10',
+  account: 'tw:text-account tw:border-account/45 tw:bg-account/10',
   place: 'tw:text-violet tw:border-violet/45 tw:bg-violet/10',
   phone: 'tw:text-teal tw:border-teal/45 tw:bg-teal/10'
 };
@@ -28,8 +30,10 @@ const Tag = ({ t, children }) => <span className={cn('tw:rounded-md tw:border tw
 
 // Entity colour key: the same meanings are used in the 3D scenes and the workspace graph.
 const KEY = [
-  ['Person', '#5AA9FF'], ['Account', '#F2B544'], ['Phone', '#3DD6B5'], ['Place', '#A98BFF'], ['Record group', '#EDF2FA']
+  ['Person', 'var(--lab-accent)'], ['Account', 'var(--lab-account)'], ['Phone', 'var(--lab-signal)'], ['Place', 'var(--lab-violet)'], ['Record group', 'var(--lab-ink)']
 ];
+
+const LINK = 'color-mix(in srgb, var(--lab-accent) 55%, transparent)';
 
 /* ---------- "How it works": five real pipeline stages, each with a worked example ---------- */
 const STEPS = [
@@ -80,24 +84,24 @@ const STEPS = [
     demo: () => (
       <svg className="tw:block tw:h-auto tw:max-h-60 tw:w-full tw:font-mono tw:text-[10px]" viewBox="0 0 520 230" role="img" aria-label="Example network with a money loop between three accounts and source records linked to an account">
         <g strokeWidth="1.5">
-          <line stroke="rgb(90 169 255 / 55%)" x1="70" y1="60" x2="190" y2="70" />
-          <line stroke="rgb(90 169 255 / 55%)" x1="70" y1="60" x2="80" y2="170" />
-          <line stroke="rgb(90 169 255 / 55%)" x1="190" y1="70" x2="300" y2="50" />
-          <line stroke="#233350" x1="80" y1="170" x2="190" y2="70" />
-          <line stroke="#8DBFFF" strokeWidth="2" x1="360" y1="160" x2="440" y2="170" />
+          <line style={{ stroke: LINK }} x1="70" y1="60" x2="190" y2="70" />
+          <line style={{ stroke: LINK }} x1="70" y1="60" x2="80" y2="170" />
+          <line style={{ stroke: LINK }} x1="190" y1="70" x2="300" y2="50" />
+          <line style={{ stroke: 'var(--lab-line-2)' }} x1="80" y1="170" x2="190" y2="70" />
+          <line style={{ stroke: 'var(--lab-accent)' }} strokeWidth="2" x1="360" y1="160" x2="440" y2="170" />
         </g>
-        <path className="tw:animate-lp-dash" d="M300 50 L430 80 L360 160 Z" fill="none" stroke="#FF6B5B" strokeWidth="2.2" strokeDasharray="7 6" />
-        <g fill="#A59FC4">
-          <circle cx="70" cy="60" r="11" fill="#5AA9FF" /><text x="52" y="38">person</text>
-          <circle cx="80" cy="170" r="8" fill="#A98BFF" /><text x="60" y="198">place</text>
-          <circle cx="190" cy="70" r="9" fill="#3DD6B5" /><text x="172" y="100">phone</text>
-          <rect x="290" y="40" width="20" height="20" rx="4" fill="#F2B544" />
-          <rect x="420" y="70" width="20" height="20" rx="4" fill="#F2B544" />
-          <rect x="350" y="150" width="20" height="20" rx="4" fill="#F2B544" />
+        <path className="tw:animate-lp-dash" d="M300 50 L430 80 L360 160 Z" fill="none" style={{ stroke: 'var(--lab-rose)' }} strokeWidth="2.2" strokeDasharray="7 6" />
+        <g style={{ fill: 'var(--lab-ink-3)' }}>
+          <circle cx="70" cy="60" r="11" style={{ fill: 'var(--lab-accent)' }} /><text x="52" y="38">person</text>
+          <circle cx="80" cy="170" r="8" style={{ fill: 'var(--lab-violet)' }} /><text x="60" y="198">place</text>
+          <circle cx="190" cy="70" r="9" style={{ fill: 'var(--lab-signal)' }} /><text x="172" y="100">phone</text>
+          <rect x="290" y="40" width="20" height="20" rx="4" style={{ fill: 'var(--lab-account)' }} />
+          <rect x="420" y="70" width="20" height="20" rx="4" style={{ fill: 'var(--lab-account)' }} />
+          <rect x="350" y="150" width="20" height="20" rx="4" style={{ fill: 'var(--lab-account)' }} />
           <text x="290" y="30">account</text>
-          <polygon points="440,155 455,170 440,185 425,170" fill="#EDF2FA" />
-          <text x="440" y="205" fill="#EDF2FA" textAnchor="middle">records</text>
-          <text x="336" y="108" fill="#FF6B5B">money loop</text>
+          <polygon points="440,155 455,170 440,185 425,170" style={{ fill: 'var(--lab-ink)' }} />
+          <text x="440" y="205" style={{ fill: 'var(--lab-ink)' }} textAnchor="middle">records</text>
+          <text x="336" y="108" style={{ fill: 'var(--lab-rose)' }}>money loop</text>
         </g>
       </svg>
     )
@@ -138,9 +142,9 @@ const FEATURES = [
 ];
 
 const RULES = [
-  ['#F2B544', 'Every claim has a source', 'If a finding can’t be traced to a record, it isn’t shown.'],
-  ['#A98BFF', 'People review, the system suggests', 'Name matches and leads wait for a human decision.'],
-  ['#5AA9FF', 'Recorded roles stay visible', 'Open the source to see how an individual is described in the record.']
+  ['var(--lab-accent)', 'Every claim has a source', 'If a finding can’t be traced to a record, it isn’t shown.'],
+  ['var(--lab-violet)', 'People review, the system suggests', 'Name matches and leads wait for a human decision.'],
+  ['var(--lab-accent)', 'Recorded roles stay visible', 'Open the source to see how an individual is described in the record.']
 ];
 
 function useReveal() {
@@ -282,12 +286,13 @@ export default function Landing() {
       <div aria-hidden="true" className="tw:pointer-events-none tw:absolute! tw:inset-0 tw:lp-dotgrid" />
 
       <header className="tw:fixed! tw:inset-x-0 tw:top-0 tw:z-30 tw:m-0 tw:box-border tw:grid tw:h-16 tw:w-full tw:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] tw:items-center tw:gap-2 tw:border-0 tw:border-b tw:border-line/60 tw:bg-night/85 tw:px-[max(12px,4vw)] tw:py-0 tw:shadow-none tw:backdrop-blur-md tw:max-md:grid-cols-[minmax(0,1fr)_auto]">
-        <Link to="/" className="tw:inline-flex tw:items-center tw:justify-self-start tw:gap-1.5 tw:font-display tw:text-lg tw:font-bold tw:tracking-[0.04em] tw:text-white tw:max-sm:text-[15px]"><BrandMark size={21} />VRITRA</Link>
+        <Link to="/" className="tw:inline-flex tw:items-center tw:justify-self-start tw:gap-1.5 tw:font-display tw:text-lg tw:font-bold tw:tracking-[0.04em] tw:text-ink tw:max-sm:text-[15px]"><CaseMark size={24} />VRITRA</Link>
         <nav className="tw:flex tw:gap-6 tw:text-sm tw:text-ink-3 tw:max-md:hidden tw:[&_a]:text-inherit tw:[&_a]:transition-colors tw:[&_a:hover]:text-ink" aria-label="Sections">
           <a href="#how">How it works</a>
           <a href="#validation">Validation</a>
         </nav>
         <div className="tw:flex tw:items-center tw:justify-self-end tw:gap-2">
+          <ThemeToggle />
           <a href="#story" className={cn(BTN, 'tw:min-h-9 tw:px-2 tw:text-sm tw:whitespace-nowrap tw:text-ink-2 tw:hover:text-ink tw:max-sm:px-1 tw:max-sm:text-xs')}>Watch demo</a>
           <Link to={primary} className={cn(BTN, BTN_PRIMARY, 'tw:min-h-9 tw:px-3 tw:text-sm tw:whitespace-nowrap tw:max-sm:px-2 tw:max-sm:text-xs')}>{primaryLabel}</Link>
         </div>
@@ -295,7 +300,7 @@ export default function Landing() {
 
       <section className="tw:relative tw:isolate tw:grid tw:min-h-[min(100vh,920px)] tw:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] tw:items-center tw:gap-6 tw:px-[max(16px,5vw)] tw:pt-[110px] tw:pb-14 tw:max-[1000px]:min-h-0 tw:max-[1000px]:grid-cols-1 tw:max-[1000px]:pt-24">
         <div className="tw:z-[2] tw:max-w-[600px]">
-          <p className={EYEBROW}><span className="tw:size-2 tw:rounded-full tw:bg-teal tw:shadow-[0_0_12px_#3DD6B5] tw:animate-lp-pulse" /> Criminal-network analysis · evidence first</p>
+          <p className={EYEBROW}><span className="tw:size-2 tw:rounded-full tw:bg-teal tw:shadow-[0_0_12px_var(--lab-signal)] tw:animate-lp-pulse" /> Criminal-network analysis · evidence first</p>
           <h1 className={cn(H2, 'tw:mb-[22px] tw:text-[clamp(40px,5.6vw,76px)] tw:leading-[1.02]')}>
             Turn scattered case files into <em className="tw:text-gold tw:not-italic">one network</em> you can check.
           </h1>
@@ -330,7 +335,7 @@ export default function Landing() {
         <div className="tw:grid tw:auto-rows-fr tw:grid-cols-3 tw:gap-4 tw:max-[1000px]:grid-cols-2 tw:max-sm:grid-cols-1">
           {FEATURES.map(([icon, t, d, check], i) => (
             <article key={t} tabIndex={0} style={stagger(i)}
-              className="tw:group tw:reveal tw:grid tw:min-h-[210px] tw:min-w-0 tw:content-start tw:gap-3 tw:rounded-2xl tw:border tw:border-line tw:bg-surface tw:p-6 tw:transition-[border-color,box-shadow] tw:duration-200 tw:hover:border-blue tw:hover:shadow-[0_0_0_1px_rgb(90_169_255/25%)] tw:focus:border-blue tw:max-sm:min-h-[190px] tw:max-sm:p-5">
+              className="tw:group tw:reveal tw:grid tw:min-h-[210px] tw:min-w-0 tw:content-start tw:gap-3 tw:rounded-2xl tw:border tw:border-line tw:bg-surface tw:p-6 tw:transition-[border-color,box-shadow] tw:duration-200 tw:hover:border-blue tw:hover:shadow-[0_0_0_1px_color-mix(in_srgb,var(--lab-accent)_25%,transparent)] tw:focus:border-blue tw:max-sm:min-h-[190px] tw:max-sm:p-5">
               <span className="tw:grid tw:size-11 tw:place-items-center tw:rounded-xl tw:border tw:border-line tw:bg-night tw:text-ink-3 tw:transition-colors tw:duration-300 tw:group-hover:border-gold/45 tw:group-hover:text-gold tw:group-focus:border-gold/45 tw:group-focus:text-gold">
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="tw:size-[22px] tw:fill-none tw:stroke-current tw:[stroke-linecap:round] tw:[stroke-linejoin:round] tw:[stroke-width:1.7]">{ICONS[icon]}</svg>
               </span>
@@ -391,7 +396,7 @@ export default function Landing() {
       </section>
 
       <footer className="tw:mt-[72px] tw:flex tw:flex-wrap tw:justify-between tw:gap-3 tw:border-t tw:border-line tw:px-[max(16px,4vw)] tw:py-[26px] tw:text-[13px] tw:text-ink-4">
-        <span className="tw:inline-flex tw:items-center tw:gap-2"><BrandMark /> VRITRA evidence workspace</span>
+        <span className="tw:inline-flex tw:items-center tw:gap-2"><CaseMark size={18} /> VRITRA evidence workspace</span>
         <span className="tw:inline-flex tw:items-center tw:gap-2 tw:font-mono">FastAPI · React · three.js · SQLite ledger · Neo4j</span>
       </footer>
     </div>

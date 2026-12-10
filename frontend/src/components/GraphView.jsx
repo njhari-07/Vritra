@@ -5,24 +5,24 @@ import { findingMark, findingStates } from './graphFindings';
 
 // "Case File Night" entity colours, shared with the 3D views.
 const NODE_THEMES = {
-  Person: { bg: '#5AA9FF', border: '#2F7FD6', highlight: '#AADEFF', shape: 'dot', size: 20 },
-  Account: { bg: '#F2B544', border: '#A66E0C', highlight: '#FFE1A6', shape: 'square', size: 16 },
-  Phone: { bg: '#3DD6B5', border: '#167D69', highlight: '#9AF7E2', shape: 'triangle', size: 14 },
+  Person: { bg: '#F2B544', border: '#B07A12', highlight: '#FFE1A6', shape: 'dot', size: 20 },
+  Account: { bg: '#7CC4FF', border: '#2F6DB5', highlight: '#CDE8FF', shape: 'square', size: 16 },
+  Phone: { bg: '#34D399', border: '#167D69', highlight: '#9AF7E2', shape: 'triangle', size: 14 },
   Transaction: { bg: '#8D87B3', border: '#5E5986', highlight: '#A59FC4', shape: 'dot', size: 8 },
-  Case: { bg: '#EDF2FA', border: '#A59FC4', highlight: '#FFFFFF', shape: 'diamond', size: 26 },
-  Location: { bg: '#A98BFF', border: '#7A5CE0', highlight: '#C7B4FF', shape: 'diamond', size: 15 },
+  Case: { bg: '#E6EDF5', border: '#A59FC4', highlight: '#FFFFFF', shape: 'diamond', size: 26 },
+  Location: { bg: '#A78BFA', border: '#7A5CE0', highlight: '#C7B4FF', shape: 'diamond', size: 15 },
   Organization: { bg: '#C9C3E8', border: '#8D87B3', highlight: '#E3DFF5', shape: 'hexagon', size: 17 },
-  Document: { bg: '#4A5B7C', border: '#233350', highlight: '#6B7DA0', shape: 'box', size: 12 }
+  Document: { bg: '#4A5B7C', border: '#1F2D40', highlight: '#6B7DA0', shape: 'box', size: 12 }
 };
 
 const EDGE_STYLES = {
-  TRANSACTED_WITH: { color: '#F2B544', width: 1.8, dashes: false, arrow: true },
+  TRANSACTED_WITH: { color: '#F5B544', width: 1.8, dashes: false, arrow: true },
   SENT_FROM: { color: '#C88E1F', width: 1, dashes: false, arrow: true },
   SENT_TO: { color: '#C88E1F', width: 1, dashes: false, arrow: true },
-  OWNS_ACCOUNT: { color: '#5AA9FF', width: 2.2, dashes: false, arrow: true },
-  COMMUNICATED_WITH: { color: '#3DD6B5', width: 2, dashes: [5, 4], arrow: false },
+  OWNS_ACCOUNT: { color: '#7CC4FF', width: 2.2, dashes: false, arrow: true },
+  COMMUNICATED_WITH: { color: '#34D399', width: 2, dashes: [5, 4], arrow: false },
   INVOLVED_IN_CASE: { color: '#C9C3E8', width: 1.6, dashes: [4, 4], arrow: true },
-  LOCATED_AT: { color: '#A98BFF', width: 1.2, dashes: false, arrow: true },
+  LOCATED_AT: { color: '#A78BFA', width: 1.2, dashes: false, arrow: true },
   MENTIONED_IN: { color: '#3A4D72', width: 0.8, dashes: [2, 3], arrow: false },
   FILED_UNDER: { color: '#3A4D72', width: 0.8, dashes: [2, 3], arrow: false }
 };
@@ -106,7 +106,7 @@ export default function GraphView({ graph, analysis, onSelect, darkMode = false,
     const visNodes = candidateNodes.map(n => {
       const base = NODE_THEMES[n.type] || { bg: '#8D87B3', border: '#5E5986', shape: 'dot', size: 10 };
       // Case nodes are white on the dark canvas; on the light canvas they switch to navy to stay visible.
-      const theme = !darkMode && n.type === 'Case' ? { ...base, bg: '#0A1020', border: '#0A1020', highlight: '#233350' } : base;
+      const theme = !darkMode && n.type === 'Case' ? { ...base, bg: '#070B12', border: '#070B12', highlight: '#1F2D40' } : base;
       const mark = findingMark[states.get(n.id)];
       const isPerson = n.type === 'Person';
       const isCase = n.type === 'Case';
@@ -470,9 +470,9 @@ export default function GraphView({ graph, analysis, onSelect, darkMode = false,
       {/* Footer Legend */}
       <div className="graph-footer-legend">
         <div className="legend-items">
-          <span><i style={{ background: '#F2B544' }} /> Transacted With / Fund Flow</span>
-          <span><i style={{ background: '#5AA9FF' }} /> Owns Account</span>
-          <span><i style={{ background: '#3DD6B5', borderStyle: 'dashed' }} /> Calls</span>
+          <span><i style={{ background: '#F5B544' }} /> Transacted With / Fund Flow</span>
+          <span><i style={{ background: '#7CC4FF' }} /> Owns Account</span>
+          <span><i style={{ background: '#34D399', borderStyle: 'dashed' }} /> Calls</span>
           {Object.values(findingMark).map(mark => <span key={mark.label}><i style={{ background: mark.color }} /> {mark.label}</span>)}
         </div>
         <div className="legend-tip">
