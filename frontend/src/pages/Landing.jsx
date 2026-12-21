@@ -257,6 +257,18 @@ function Stepper() {
 const SECTION = 'tw:mx-auto tw:max-w-[1240px] tw:pt-[clamp(72px,9vw,120px)] tw:px-[max(16px,4vw)]';
 const SECTION_HEAD = 'tw:reveal tw:mb-10 tw:grid tw:max-w-[760px] tw:gap-3.5';
 
+const STARS = Array.from({ length: 96 }, (_, index) => {
+  const column = index % 12;
+  const row = Math.floor(index / 12);
+  return {
+    left: `${(column + .12 + (index * 43 % 71) / 100) * 100 / 12}%`,
+    top: `${(row + .12 + (index * 37 % 71) / 100) * 100 / 8}%`,
+    '--star-size': `${index % 7 === 0 ? 5 : 2 + index % 3}px`,
+    '--star-period': `${5 + (index * 13 % 73) / 10}s`,
+    '--star-offset': `${-(index * 31 % 97) / 10}s`,
+  };
+});
+
 function HeroPreview() {
   const graphAnchor = useRef(null);
   return (
@@ -284,8 +296,11 @@ export default function Landing() {
   const root = useReveal();
   return (
     <div ref={root}
-      className="landing tw:relative tw:min-h-screen tw:overflow-x-clip tw:font-sans tw:text-base tw:leading-[1.6] tw:text-ink tw:lp-bg tw:[&>*]:relative tw:[&_a]:no-underline tw:[&_:focus-visible]:rounded-md tw:[&_:focus-visible]:outline-2 tw:[&_:focus-visible]:outline-offset-[3px] tw:[&_:focus-visible]:outline-blue">
+      className="landing tw:relative tw:isolate tw:min-h-screen tw:overflow-x-clip tw:font-sans tw:text-base tw:leading-[1.6] tw:text-ink tw:lp-bg tw:[&>*]:relative tw:[&_a]:no-underline tw:[&_:focus-visible]:rounded-md tw:[&_:focus-visible]:outline-2 tw:[&_:focus-visible]:outline-offset-[3px] tw:[&_:focus-visible]:outline-blue">
       <div aria-hidden="true" className="tw:pointer-events-none tw:absolute! tw:inset-0 tw:lp-dotgrid" />
+      <div aria-hidden="true" className="landing-starfield tw:pointer-events-none tw:fixed! tw:inset-0 tw:-z-10">
+        {STARS.map((style, index) => <span key={index} style={style} />)}
+      </div>
 
       <header className="tw:fixed! tw:inset-x-0 tw:top-0 tw:z-30 tw:m-0 tw:box-border tw:grid tw:h-16 tw:w-full tw:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] tw:items-center tw:gap-2 tw:border-0 tw:border-b tw:border-line/60 tw:bg-night/85 tw:px-[max(12px,4vw)] tw:py-0 tw:shadow-none tw:backdrop-blur-md tw:max-md:grid-cols-[minmax(0,1fr)_auto]">
         <Link to="/" className="tw:inline-flex tw:items-center tw:justify-self-start tw:gap-1.5 tw:font-display tw:text-lg tw:font-bold tw:tracking-[0.04em] tw:text-ink tw:max-sm:text-[15px]"><BrandMark size={24} />VRITRA</Link>
@@ -359,7 +374,7 @@ export default function Landing() {
         </div>
         <div className="tw:reveal tw:grid tw:gap-4 tw:sm:grid-cols-2">
           {[
-            ['IBM HI-Small', '5,078,345', 'synthetic transfers profiled'],
+            ['IBM HI-Small', '5,078,345', 'transfers profiled'],
             ['Elliptic', '203,769', 'Bitcoin transactions in the benchmark dataset'],
           ].map(([name, count, label]) => (
             <h3 key={name} className={cn(H2, 'tw:grid tw:content-start tw:gap-2 tw:rounded-[18px] tw:border tw:border-gold/45 tw:bg-surface tw:p-[clamp(18px,3vw,28px)] tw:text-xl')}>

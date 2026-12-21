@@ -177,6 +177,26 @@
     radial-gradient(700px 480px at 8% 62%, color-mix(in srgb, var(--lab-accent) 6%, transparent), transparent 60%),
     var(--lab-bg);
 }
+.landing-starfield {
+  color: var(--lab-ink-3);
+}
+.dark-theme .landing-starfield {
+  color: #d6e8ff;
+}
+.landing-starfield > span {
+  position: absolute;
+  width: var(--star-size);
+  height: var(--star-size);
+  background: currentColor;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  opacity: .3;
+  animation: landing-twinkle var(--star-period) var(--star-offset) infinite ease-in-out;
+}
+@keyframes landing-twinkle {
+  0%, 68%, 100% { opacity: .22; transform: scale(.8); }
+  81% { opacity: .86; transform: scale(1.45); }
+}
+
 /* Faint case-file dot grid that fades out down the page. */
 @utility lp-dotgrid {
   background-image: radial-gradient(color-mix(in srgb, var(--lab-ink-3) 18%, transparent) 1px, transparent 1px);

@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { formatCaseTime } from '../case-time';
+import { caseTimeWithOffset, formatCaseTime } from '../case-time';
 import './place-evidence.css';
 
 const PlaceMap = lazy(() => import('./PlaceMap'));
@@ -8,6 +8,14 @@ const relationship = {
   mention: 'Mentioned in document', address: 'Printed address',
   reported_presence: 'Reported presence', event_location: 'Reported event location',
 };
+
+function placeSortTime({ event_time, time_basis }) {
+  if (!event_time) return Infinity;
+  // Match Recorded events by listing date-only records after timed events on that IST day.
+  const dateOnly = time_basis === 'date_only' || /^\d{4}-\d{2}-\d{2}$/.test(event_time);
+  const time = Date.parse(dateOnly ? caseTimeWithOffset(event_time.slice(0, 10) + 'T23:59:59.999') : event_time);
+  return Number.isFinite(time) ? time : Infinity;
+}
 
 function PlaceReview({ item, path, api, people, onSave, onSource, onTimeline }) {
   const [matches, setMatches] = useState(null);
@@ -107,7 +115,7 @@ export default function DocumentPlaces({ caseId, api, onSource, onChanged, peopl
     if (!caseId) return;
     const abort = new AbortController();
     api(path, { signal: abort.signal }).then(data => {
-      if (!abort.signal.aborted) setPlaces(data);
+      if (!abort.signal.aborted) setPlaces([...data].sort((a, b) => placeSortTime(a) - placeSortTime(b)));
     }).catch(err => { if (!abort.signal.aborted) setError(err.message); });
     return () => abort.abort();
   }, [api, caseId, path]);
