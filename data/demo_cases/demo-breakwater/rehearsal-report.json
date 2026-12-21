@@ -1,0 +1,1473 @@
+{
+  "title": "Investigator review report",
+  "generated_at": "2026-11-26T04:49:43.608418+00:00",
+  "case_ids": [
+    "DEMO-BREAKWATER"
+  ],
+  "notice": "Decision support only. Synthetic demo results do not establish guilt. Structural context is separate from flagged behavior.",
+  "analysis": {
+    "leads": [
+      {
+        "id": "86f47ac9bf874323ac078375c4f6eb44",
+        "category": "connection",
+        "techniques": [
+          "centrality",
+          "community"
+        ],
+        "subject_ids": [
+          "DEMO-BREAKWATER"
+        ],
+        "case_ids": [
+          "DEMO-BREAKWATER"
+        ],
+        "reason": "Connects to 6 entities in the authorized projection. Structural context only.",
+        "evidence_ids": [
+          "1589ef598c87e18715fae4b61e375a7d",
+          "1a8978114e62f37a64bab793ee2bd65d",
+          "1d7bd0e60decc1a7b49779cc4674954d",
+          "7114f6c2d71a8113bafca0ca8b5de89d",
+          "a36b5d22553d358d955d46c788afdc04",
+          "abe2dd4a6db36e9a1584d237e22c7cb1",
+          "b748f923233df334777d609803b4f4eb",
+          "f17837779d3f66ada16561ad671f9bd3",
+          "f792074bed74ba569f5ceaa736d4ab43"
+        ],
+        "synthetic": true,
+        "review_state": "pending",
+        "algorithm_version": "0.1",
+        "projection_version": "0.1",
+        "structural_context": {
+          "degree": 0.1764705882352941,
+          "betweenness": 0.0320855614973262,
+          "pagerank": 0.14047769976251978,
+          "community": 6
+        }
+      },
+      {
+        "id": "f1c673edb73344c8e3271a090d78c920",
+        "category": "connection",
+        "techniques": [
+          "centrality",
+          "community"
+        ],
+        "subject_ids": [
+          "mention:bd2c825563e394d577525d8f21d6123d"
+        ],
+        "case_ids": [
+          "DEMO-BREAKWATER"
+        ],
+        "reason": "Connects to 3 entities in the authorized projection. Structural context only.",
+        "evidence_ids": [
+          "1a8978114e62f37a64bab793ee2bd65d",
+          "9c09f62b28bcf52cb5b62fc201c4745f",
+          "a36b5d22553d358d955d46c788afdc04",
+          "eb9d1c7a7e9eb8e0f727e99a7a8095a0"
+        ],
+        "synthetic": true,
+        "review_state": "pending",
+        "algorithm_version": "0.1",
+        "projection_version": "0.1",
+        "structural_context": {
+          "degree": 0.08823529411764705,
+          "betweenness": 0.0106951871657754,
+          "pagerank": 0.07080173939762248,
+          "community": 6
+        }
+      },
+      {
+        "id": "5a076d1181707024e1177b868d878363",
+        "category": "connection",
+        "techniques": [
+          "centrality",
+          "community"
+        ],
+        "subject_ids": [
+          "account:79d130e8b01a828301dd8bd41cb645d1"
+        ],
+        "case_ids": [
+          "DEMO-BREAKWATER"
+        ],
+        "reason": "Connects to 3 entities in the authorized projection. Structural context only.",
+        "evidence_ids": [
+          "24e8feeb9fa4cdc97a1e5700547721b3",
+          "85ff73a0e820baa5d539918c6842a951",
+          "b7c40b8a1ba8279af2ab518fb4d51d72"
+        ],
+        "synthetic": false,
+        "review_state": "pending",
+        "algorithm_version": "0.1",
+        "projection_version": "0.1",
+        "structural_context": {
+          "degree": 0.08823529411764705,
+          "betweenness": 0.0213903743315508,
+          "pagerank": 0.06813541586980133,
+          "community": 0
+        }
+      },
+      {
+        "id": "f6a1b28fb85a2c84b4603767889ba978",
+        "category": "connection",
+        "techniques": [
+          "centrality",
+          "community"
+        ],
+        "subject_ids": [
+          "transaction:e94e79eed8a18523ed0f947b109aa0df"
+        ],
+        "case_ids": [
+          "DEMO-BREAKWATER"
+        ],
+        "reason": "Connects to 2 entities in the authorized projection. Structural context only.",
+        "evidence_ids": [
+          "b7c40b8a1ba8279af2ab518fb4d51d72"
+        ],
+        "synthetic": false,
+        "review_state": "pending",
+        "algorithm_version": "0.1",
+        "projection_version": "0.1",
+        "structural_context": {
+          "degree": 0.058823529411764705,
+          "betweenness": 0.0089126559714795,
+          "pagerank": 0.06533099121837145,
+          "community": 0
+        }
+      },
+      {
+        "id": "f900a447cfa8d077432b614a16f6436f",
+        "category": "connection",
+        "techniques": [
+          "centrality",
+          "community"
+        ],
+        "subject_ids": [
+          "account:d9a9fdb252fb7c336d078ccd0dc3a846"
+        ],
+        "case_ids": [
+          "DEMO-BREAKWATER"
+        ],
+        "reason": "Connects to 2 entities in the authorized projection. Structural context only.",
+        "evidence_ids": [
+          "ae57a7234fe01744b4222976b9f7338a",
+          "b7c40b8a1ba8279af2ab518fb4d51d72"
+        ],
+        "synthetic": false,
+        "review_state": "pending",
+        "algorithm_version": "0.1",
+        "projection_version": "0.1",
+        "structural_context": {
+          "degree": 0.058823529411764705,
+          "betweenness": 0.0053475935828877,
+          "pagerank": 0.06294606113367568,
+          "community": 0
+        }
+      },
+      {
+        "id": "fa607a3bb15bd951c04b454ad27ff379",
+        "category": "connection",
+        "techniques": [
+          "centrality",
+          "community"
+        ],
+        "subject_ids": [
+          "transaction:a857c769741a701d40eb7ea6dfa0214a"
+        ],
+        "case_ids": [
+          "DEMO-BREAKWATER"
+        ],
+        "reason": "Connects to 2 entities in the authorized projection. Structural context only.",
+        "evidence_ids": [
+          "ae57a7234fe01744b4222976b9f7338a"
+        ],
+        "synthetic": false,
+        "review_state": "pending",
+        "algorithm_version": "0.1",
+        "projection_version": "0.1",
+        "structural_context": {
+          "degree": 0.058823529411764705,
+          "betweenness": 0.0035650623885918,
+          "pagerank": 0.06092599669325588,
+          "community": 0
+        }
+      },
+      {
+        "id": "541278ce244e2786b91eaf0241c4611d",
+        "category": "connection",
+        "techniques": [
+          "centrality",
+          "community"
+        ],
+        "subject_ids": [
+          "account:331a7670785dd93e6c898d7e8ebff3ef"
+        ],
+        "case_ids": [
+          "DEMO-BREAKWATER"
+        ],
+        "reason": "Connects to 2 entities in the authorized projection. Structural context only.",
+        "evidence_ids": [
+          "85ff73a0e820baa5d539918c6842a951",
+          "ae57a7234fe01744b4222976b9f7338a"
+        ],
+        "synthetic": false,
+        "review_state": "pending",
+        "algorithm_version": "0.1",
+        "projection_version": "0.1",
+        "structural_context": {
+          "degree": 0.058823529411764705,
+          "betweenness": 0.0053475935828877,
+          "pagerank": 0.05919819704857164,
+          "community": 0
+        }
+      },
+      {
+        "id": "c29d44d0e44b53fd14590730d92248bb",
+        "category": "connection",
+        "techniques": [
+          "centrality",
+          "community"
+        ],
+        "subject_ids": [
+          "transaction:9ac9913b2d9d2617b9b5d6d91c1a0038"
+        ],
+        "case_ids": [
+          "DEMO-BREAKWATER"
+        ],
+        "reason": "Connects to 2 entities in the authorized projection. Structural context only.",
+        "evidence_ids": [
+          "85ff73a0e820baa5d539918c6842a951"
+        ],
+        "synthetic": false,
+        "review_state": "pending",
+        "algorithm_version": "0.1",
+        "projection_version": "0.1",
+        "structural_context": {
+          "degree": 0.058823529411764705,
+          "betweenness": 0.0089126559714795,
+          "pagerank": 0.05772121641508027,
+          "community": 0
+        }
+      },
+      {
+        "id": "dd169bcec3424e809e1343bf7d27b226",
+        "category": "connection",
+        "techniques": [
+          "centrality",
+          "community"
+        ],
+        "subject_ids": [
+          "account:bd3a4015c13fd97bf9551952f753d769"
+        ],
+        "case_ids": [
+          "DEMO-BREAKWATER"
+        ],
+        "reason": "Connects to 2 entities in the authorized projection. Structural context only.",
+        "evidence_ids": [
+          "a36b5d22553d358d955d46c788afdc04"
+        ],
+        "synthetic": true,
+        "review_state": "pending",
+        "algorithm_version": "0.1",
+        "projection_version": "0.1",
+        "structural_context": {
+          "degree": 0.058823529411764705,
+          "betweenness": 0.0,
+          "pagerank": 0.04737498223203179,
+          "community": 6
+        }
+      },
+      {
+        "id": "a60b46093ce0ccae0b47c740fe9b6bd4",
+        "category": "connection",
+        "techniques": [
+          "centrality",
+          "community"
+        ],
+        "subject_ids": [
+          "account:604ef0a78ee902259638d32186d31db2"
+        ],
+        "case_ids": [
+          "DEMO-BREAKWATER"
+        ],
+        "reason": "Connects to 1 entities in the authorized projection. Structural context only.",
+        "evidence_ids": [
+          "9c09f62b28bcf52cb5b62fc201c4745f"
+        ],
+        "synthetic": false,
+        "review_state": "pending",
+        "algorithm_version": "0.1",
+        "projection_version": "0.1",
+        "structural_context": {
+          "degree": 0.029411764705882353,
+          "betweenness": 0.0,
+          "pagerank": 0.027473996601683565,
+          "community": 6
+        }
+      },
+      {
+        "id": "fb5fcf826acfe98ad4f55d4c6abd4bb0",
+        "category": "flagged_behavior",
+        "techniques": [
+          "isolation_forest"
+        ],
+        "subject_ids": [
+          "transaction:cb5d2223b7ae679bfd934dd0b3654f0e"
+        ],
+        "case_ids": [
+          "DEMO-BREAKWATER"
+        ],
+        "reason": "Unusual amount/time pattern within wire-report, INR. Descriptive in-sample score.",
+        "evidence_ids": [
+          "1dd0cb4386b45bbbc7b69885990c2224"
+        ],
+        "synthetic": false,
+        "review_state": "pending",
+        "algorithm_version": "0.1",
+        "projection_version": "0.1",
+        "behavior_score": 0.6811358920021408,
+        "model": "IsolationForest/200/seed42",
+        "model_inputs": {
+          "log1p_amount_paid": 14.038654909278163,
+          "hour_utc": 8.0
+        },
+        "score_scope": "wire-report:INR"
+      },
+      {
+        "id": "41d06879e06fddbb9b6eb36eae28a610",
+        "category": "flagged_behavior",
+        "techniques": [
+          "isolation_forest"
+        ],
+        "subject_ids": [
+          "transaction:6f9cf9a90792663dcff4e5f3a00471b7"
+        ],
+        "case_ids": [
+          "DEMO-BREAKWATER"
+        ],
+        "reason": "Unusual amount/time pattern within wire-report, INR. Descriptive in-sample score.",
+        "evidence_ids": [
+          "88eb8f15c9eefc41665f867c2a24e783"
+        ],
+        "synthetic": false,
+        "review_state": "pending",
+        "algorithm_version": "0.1",
+        "projection_version": "0.1",
+        "behavior_score": 0.5838993857828942,
+        "model": "IsolationForest/200/seed42",
+        "model_inputs": {
+          "log1p_amount_paid": 10.41184012081972,
+          "hour_utc": 3.0
+        },
+        "score_scope": "wire-report:INR"
+      },
+      {
+        "id": "3695c905a8a8296e1d95fe817190f399",
+        "category": "flagged_behavior",
+        "techniques": [
+          "isolation_forest"
+        ],
+        "subject_ids": [
+          "transaction:ac2dfae57bf7d16e436fbe53a8ce5ecd"
+        ],
+        "case_ids": [
+          "DEMO-BREAKWATER"
+        ],
+        "reason": "Unusual amount/time pattern within wire-report, INR. Descriptive in-sample score.",
+        "evidence_ids": [
+          "00538c5480677249dd6cf6003579647a"
+        ],
+        "synthetic": false,
+        "review_state": "pending",
+        "algorithm_version": "0.1",
+        "projection_version": "0.1",
+        "behavior_score": 0.553141761823655,
+        "model": "IsolationForest/200/seed42",
+        "model_inputs": {
+          "log1p_amount_paid": 9.987415012471414,
+          "hour_utc": 7.0
+        },
+        "score_scope": "wire-report:INR"
+      },
+      {
+        "id": "c7602ba9bf2bcdd4353502d8d4e91a82",
+        "category": "flagged_behavior",
+        "techniques": [
+          "isolation_forest"
+        ],
+        "subject_ids": [
+          "transaction:684da86817e6b5cef4e676b292ce6f48"
+        ],
+        "case_ids": [
+          "DEMO-BREAKWATER"
+        ],
+        "reason": "Unusual amount/time pattern within wire-report, INR. Descriptive in-sample score.",
+        "evidence_ids": [
+          "24e8feeb9fa4cdc97a1e5700547721b3"
+        ],
+        "synthetic": false,
+        "review_state": "pending",
+        "algorithm_version": "0.1",
+        "projection_version": "0.1",
+        "behavior_score": 0.5255011099405842,
+        "model": "IsolationForest/200/seed42",
+        "model_inputs": {
+          "log1p_amount_paid": 13.997832948091215,
+          "hour_utc": 3.0
+        },
+        "score_scope": "wire-report:INR"
+      },
+      {
+        "id": "bd39165ae9135d61af16c8a0d650764f",
+        "category": "flagged_behavior",
+        "techniques": [
+          "isolation_forest"
+        ],
+        "subject_ids": [
+          "transaction:9ac9913b2d9d2617b9b5d6d91c1a0038"
+        ],
+        "case_ids": [
+          "DEMO-BREAKWATER"
+        ],
+        "reason": "Unusual amount/time pattern within wire-report, INR. Descriptive in-sample score.",
+        "evidence_ids": [
+          "85ff73a0e820baa5d539918c6842a951"
+        ],
+        "synthetic": false,
+        "review_state": "pending",
+        "algorithm_version": "0.1",
+        "projection_version": "0.1",
+        "behavior_score": 0.515681787557234,
+        "model": "IsolationForest/200/seed42",
+        "model_inputs": {
+          "log1p_amount_paid": 13.76421831620775,
+          "hour_utc": 4.0
+        },
+        "score_scope": "wire-report:INR"
+      },
+      {
+        "id": "9d6d09303014b374cfb90ce631e4d06b",
+        "category": "flagged_behavior",
+        "techniques": [
+          "fund_flow"
+        ],
+        "subject_ids": [
+          "account:79d130e8b01a828301dd8bd41cb645d1",
+          "account:d9a9fdb252fb7c336d078ccd0dc3a846",
+          "account:331a7670785dd93e6c898d7e8ebff3ef"
+        ],
+        "case_ids": [
+          "DEMO-BREAKWATER"
+        ],
+        "reason": "Chronological same-currency cycle; possible route only, not proof of identical funds.",
+        "evidence_ids": [
+          "85ff73a0e820baa5d539918c6842a951",
+          "ae57a7234fe01744b4222976b9f7338a",
+          "b7c40b8a1ba8279af2ab518fb4d51d72"
+        ],
+        "synthetic": false,
+        "review_state": "relevant",
+        "algorithm_version": "0.1",
+        "projection_version": "0.1",
+        "transaction_ids": [
+          "transaction:e94e79eed8a18523ed0f947b109aa0df",
+          "transaction:a857c769741a701d40eb7ea6dfa0214a",
+          "transaction:9ac9913b2d9d2617b9b5d6d91c1a0038"
+        ],
+        "review": {
+          "state": "relevant",
+          "reason": "W02, W03 and W04 form an ordered route in the wire register.",
+          "actor": "breakwater-rehearsal",
+          "at": "2026-11-26T04:49:43.462996+00:00",
+          "review_origin": "manual"
+        }
+      }
+    ],
+    "suspects": [
+      {
+        "id": "person:demo:BW09",
+        "name": "Devika Sen",
+        "title": "Person dossier",
+        "authoritative_id": "BW09",
+        "role": "inspection witness",
+        "source_roles": [
+          "inspection witness"
+        ],
+        "findings": [],
+        "why_flagged": [],
+        "key_details": {
+          "accounts": [],
+          "case_ids": [
+            "DEMO-BREAKWATER"
+          ],
+          "crime_records": [],
+          "communications": [],
+          "ego_neighbors": [
+            "DEMO-BREAKWATER",
+            "document:e021974a02ecd163361b352cc3e2ce26"
+          ],
+          "network": {
+            "degree": 0.029411764705882353,
+            "betweenness": 0.0,
+            "pagerank": 0.02731447942477157,
+            "community": 6
+          }
+        },
+        "evidence_ids": [
+          "abe2dd4a6db36e9a1584d237e22c7cb1"
+        ]
+      },
+      {
+        "id": "person:demo:BW04",
+        "name": "Farah Mehta",
+        "title": "Person dossier",
+        "authoritative_id": "BW04",
+        "role": "site engineer and witness",
+        "source_roles": [
+          "site engineer and witness"
+        ],
+        "findings": [],
+        "why_flagged": [],
+        "key_details": {
+          "accounts": [],
+          "case_ids": [
+            "DEMO-BREAKWATER"
+          ],
+          "crime_records": [],
+          "communications": [],
+          "ego_neighbors": [
+            "DEMO-BREAKWATER",
+            "document:777a0c0b2aefc45566f9a8e5cf94b70d"
+          ],
+          "network": {
+            "degree": 0.029411764705882353,
+            "betweenness": 0.0,
+            "pagerank": 0.02731447942477157,
+            "community": 6
+          }
+        },
+        "evidence_ids": [
+          "7114f6c2d71a8113bafca0ca8b5de89d"
+        ]
+      },
+      {
+        "id": "person:demo:BW03",
+        "name": "Lina Bose",
+        "title": "Person dossier",
+        "authoritative_id": "BW03",
+        "role": "clearing agent",
+        "source_roles": [
+          "clearing agent"
+        ],
+        "findings": [],
+        "why_flagged": [],
+        "key_details": {
+          "accounts": [],
+          "case_ids": [
+            "DEMO-BREAKWATER"
+          ],
+          "crime_records": [],
+          "communications": [],
+          "ego_neighbors": [
+            "DEMO-BREAKWATER",
+            "document:777a0c0b2aefc45566f9a8e5cf94b70d"
+          ],
+          "network": {
+            "degree": 0.029411764705882353,
+            "betweenness": 0.0,
+            "pagerank": 0.02731447942477157,
+            "community": 6
+          }
+        },
+        "evidence_ids": [
+          "b748f923233df334777d609803b4f4eb"
+        ]
+      },
+      {
+        "id": "person:demo:BW02",
+        "name": "Omar Rao",
+        "title": "Person dossier",
+        "authoritative_id": "BW02",
+        "role": "supplier representative",
+        "source_roles": [
+          "supplier representative"
+        ],
+        "findings": [],
+        "why_flagged": [],
+        "key_details": {
+          "accounts": [],
+          "case_ids": [
+            "DEMO-BREAKWATER"
+          ],
+          "crime_records": [],
+          "communications": [],
+          "ego_neighbors": [
+            "DEMO-BREAKWATER",
+            "document:777a0c0b2aefc45566f9a8e5cf94b70d"
+          ],
+          "network": {
+            "degree": 0.029411764705882353,
+            "betweenness": 0.0,
+            "pagerank": 0.02731447942477157,
+            "community": 6
+          }
+        },
+        "evidence_ids": [
+          "1d7bd0e60decc1a7b49779cc4674954d"
+        ]
+      }
+    ],
+    "metrics": {
+      "DEMO-BREAKWATER": {
+        "degree": 0.1764705882352941,
+        "betweenness": 0.0320855614973262,
+        "pagerank": 0.14047769976251978,
+        "community": 6
+      },
+      "account:bd3a4015c13fd97bf9551952f753d769": {
+        "degree": 0.058823529411764705,
+        "betweenness": 0.0,
+        "pagerank": 0.04737498223203179,
+        "community": 6
+      },
+      "person:demo:BW02": {
+        "degree": 0.029411764705882353,
+        "betweenness": 0.0,
+        "pagerank": 0.02731447942477157,
+        "community": 6
+      },
+      "person:demo:BW03": {
+        "degree": 0.029411764705882353,
+        "betweenness": 0.0,
+        "pagerank": 0.02731447942477157,
+        "community": 6
+      },
+      "person:demo:BW04": {
+        "degree": 0.029411764705882353,
+        "betweenness": 0.0,
+        "pagerank": 0.02731447942477157,
+        "community": 6
+      },
+      "person:demo:BW09": {
+        "degree": 0.029411764705882353,
+        "betweenness": 0.0,
+        "pagerank": 0.02731447942477157,
+        "community": 6
+      },
+      "mention:bd2c825563e394d577525d8f21d6123d": {
+        "degree": 0.08823529411764705,
+        "betweenness": 0.0106951871657754,
+        "pagerank": 0.07080173939762248,
+        "community": 6
+      },
+      "account:4d6edffd42d8e3aef04f1d41be17145c": {
+        "degree": 0.029411764705882353,
+        "betweenness": 0.0,
+        "pagerank": 0.007413493794423354,
+        "community": 0
+      },
+      "account:79d130e8b01a828301dd8bd41cb645d1": {
+        "degree": 0.08823529411764705,
+        "betweenness": 0.0213903743315508,
+        "pagerank": 0.06813541586980133,
+        "community": 0
+      },
+      "transaction:684da86817e6b5cef4e676b292ce6f48": {
+        "degree": 0.058823529411764705,
+        "betweenness": 0.0106951871657754,
+        "pagerank": 0.013714963519764409,
+        "community": 0
+      },
+      "account:d9a9fdb252fb7c336d078ccd0dc3a846": {
+        "degree": 0.058823529411764705,
+        "betweenness": 0.0053475935828877,
+        "pagerank": 0.06294606113367568,
+        "community": 0
+      },
+      "transaction:e94e79eed8a18523ed0f947b109aa0df": {
+        "degree": 0.058823529411764705,
+        "betweenness": 0.0089126559714795,
+        "pagerank": 0.06533099121837145,
+        "community": 0
+      },
+      "account:331a7670785dd93e6c898d7e8ebff3ef": {
+        "degree": 0.058823529411764705,
+        "betweenness": 0.0053475935828877,
+        "pagerank": 0.05919819704857164,
+        "community": 0
+      },
+      "transaction:a857c769741a701d40eb7ea6dfa0214a": {
+        "degree": 0.058823529411764705,
+        "betweenness": 0.0035650623885918,
+        "pagerank": 0.06092599669325588,
+        "community": 0
+      },
+      "transaction:9ac9913b2d9d2617b9b5d6d91c1a0038": {
+        "degree": 0.058823529411764705,
+        "betweenness": 0.0089126559714795,
+        "pagerank": 0.05772121641508027,
+        "community": 0
+      },
+      "account:1289ba5692e24f37bb36cad3b14d4402": {
+        "degree": 0.2647058823529412,
+        "betweenness": 0.2566844919786096,
+        "pagerank": 0.007413493794423354,
+        "community": 1
+      },
+      "account:4f0156b6a07603d7a28f61d663627dc3": {
+        "degree": 0.029411764705882353,
+        "betweenness": 0.0,
+        "pagerank": 0.014310102327170806,
+        "community": 1
+      },
+      "transaction:c18ad96e44f66f2ba94adf52e610a757": {
+        "degree": 0.058823529411764705,
+        "betweenness": 0.0303030303030303,
+        "pagerank": 0.008113657097239026,
+        "community": 1
+      },
+      "account:f70810ed76a9d7aa22029b1446aabd33": {
+        "degree": 0.029411764705882353,
+        "betweenness": 0.0,
+        "pagerank": 0.014310102327170806,
+        "community": 2
+      },
+      "transaction:3d0500b430eb8000779f99314557c576": {
+        "degree": 0.058823529411764705,
+        "betweenness": 0.0303030303030303,
+        "pagerank": 0.008113657097239026,
+        "community": 2
+      },
+      "account:4ba3a023373e673ddc2d0bc40dbf00a9": {
+        "degree": 0.029411764705882353,
+        "betweenness": 0.0,
+        "pagerank": 0.014310102327170806,
+        "community": 1
+      },
+      "transaction:f320dc42b5a57f9084856d5777251257": {
+        "degree": 0.058823529411764705,
+        "betweenness": 0.0303030303030303,
+        "pagerank": 0.008113657097239026,
+        "community": 1
+      },
+      "account:568183e60891e2e7268d0cf56bc988b0": {
+        "degree": 0.029411764705882353,
+        "betweenness": 0.0,
+        "pagerank": 0.014310102327170806,
+        "community": 1
+      },
+      "transaction:ac2dfae57bf7d16e436fbe53a8ce5ecd": {
+        "degree": 0.058823529411764705,
+        "betweenness": 0.0303030303030303,
+        "pagerank": 0.008113657097239026,
+        "community": 1
+      },
+      "account:e65430d0f9849bf9e4529669acb6def7": {
+        "degree": 0.029411764705882353,
+        "betweenness": 0.0,
+        "pagerank": 0.014310102327170806,
+        "community": 3
+      },
+      "transaction:6f9cf9a90792663dcff4e5f3a00471b7": {
+        "degree": 0.058823529411764705,
+        "betweenness": 0.0303030303030303,
+        "pagerank": 0.008113657097239026,
+        "community": 3
+      },
+      "account:0324f17bd9685194e0fc3f81c21ce94a": {
+        "degree": 0.029411764705882353,
+        "betweenness": 0.0,
+        "pagerank": 0.014310102327170806,
+        "community": 4
+      },
+      "transaction:83f7b6cccc8382b82ab0ef6e815700f2": {
+        "degree": 0.058823529411764705,
+        "betweenness": 0.0303030303030303,
+        "pagerank": 0.008113657097239026,
+        "community": 4
+      },
+      "account:0639207f132867a8d19a11fa197b0f1d": {
+        "degree": 0.029411764705882353,
+        "betweenness": 0.0,
+        "pagerank": 0.014310102327170806,
+        "community": 1
+      },
+      "transaction:207450ae81d29fd4dd52e6b880b6f6c7": {
+        "degree": 0.058823529411764705,
+        "betweenness": 0.0303030303030303,
+        "pagerank": 0.008113657097239026,
+        "community": 1
+      },
+      "account:a92dfe27aaae4cb6f1343565967fecb2": {
+        "degree": 0.029411764705882353,
+        "betweenness": 0.0,
+        "pagerank": 0.014310102327170806,
+        "community": 5
+      },
+      "transaction:0c15d3ac8ad97a1393950f885fc61426": {
+        "degree": 0.058823529411764705,
+        "betweenness": 0.0303030303030303,
+        "pagerank": 0.008113657097239026,
+        "community": 5
+      },
+      "account:e8a0a89eb4e1c0eca38af1694913b618": {
+        "degree": 0.029411764705882353,
+        "betweenness": 0.0,
+        "pagerank": 0.014310102327170806,
+        "community": 1
+      },
+      "transaction:cb5d2223b7ae679bfd934dd0b3654f0e": {
+        "degree": 0.058823529411764705,
+        "betweenness": 0.0303030303030303,
+        "pagerank": 0.008113657097239026,
+        "community": 1
+      },
+      "account:604ef0a78ee902259638d32186d31db2": {
+        "degree": 0.029411764705882353,
+        "betweenness": 0.0,
+        "pagerank": 0.027473996601683565,
+        "community": 6
+      }
+    },
+    "communities": 7,
+    "fund_flow_truncated": false,
+    "anomaly_status": [
+      {
+        "dataset": "wire-report",
+        "currency": "INR",
+        "count": 13,
+        "status": "descriptive_in_sample"
+      }
+    ],
+    "traceability_coverage": 1.0,
+    "projection": {
+      "nodes": 35,
+      "edges": 34,
+      "excluded": [
+        "Document",
+        "Evidence",
+        "TRANSACTED_WITH shortcut"
+      ],
+      "betweenness_sample_size": 35
+    },
+    "blocked_untraceable": 0,
+    "is_trained": true,
+    "training_run": {
+      "case_id": "DEMO-BREAKWATER",
+      "trained_at": "2026-11-26T04:49:43.168280+00:00",
+      "nodes_count": 38,
+      "edges_count": 57,
+      "leads_count": 16,
+      "suspects_count": 4,
+      "anomaly_status": [
+        {
+          "dataset": "wire-report",
+          "currency": "INR",
+          "count": 13,
+          "status": "descriptive_in_sample"
+        }
+      ]
+    },
+    "active_case": "DEMO-BREAKWATER",
+    "case_graph_size": [
+      38,
+      57
+    ],
+    "kingpin": null
+  },
+  "evidence": [
+    {
+      "id": "00538c5480677249dd6cf6003579647a",
+      "source": "Wire transfer report.pdf",
+      "source_id": "d9948213344528f743dec075aa447e1cc0237fd119c147cc1df9a41fa9352829",
+      "source_locator": {
+        "page": 1,
+        "table": 1,
+        "row": 9,
+        "bbox": [
+          38.0,
+          341.0,
+          945.0,
+          367.0
+        ],
+        "bbox_units": "points",
+        "bbox_origin": "top-left",
+        "text_method": "pdf-text"
+      },
+      "import_id": "d92ef80388f7755b40d8b32eecd94812",
+      "extraction_method": "reviewed-report-table",
+      "extraction_version": "0.1",
+      "confidence": null,
+      "event_time": "2026-04-07T07:30:00+00:00",
+      "time_basis": "explicit_UTC",
+      "ingestion_time": "2026-11-26T04:49:41.491543+00:00",
+      "dataset_id": "wire-report",
+      "synthetic": false,
+      "case_ids": [
+        "DEMO-BREAKWATER"
+      ],
+      "passage": "[\"2026-04-07T13:00:00+05:30\", \"Civic Test\", \"OPS-02\", \"Vendor Test\", \"VEN-04\", \"21750.00\", \"INR\", \"BW-R04\"]",
+      "report_fields": {
+        "timestamp": "2026-04-07T13:00:00+05:30",
+        "from_account": "OPS-02",
+        "to_account": "VEN-04",
+        "from_bank": "Civic Test",
+        "to_bank": "Vendor Test",
+        "amount": "21750.00",
+        "currency": "INR",
+        "reference": "BW-R04"
+      },
+      "confidence_basis": "Reviewed report table row"
+    },
+    {
+      "id": "1589ef598c87e18715fae4b61e375a7d",
+      "source": "upload-narrative",
+      "source_id": "25ce3b279a237c6c5596eaa234f76d2d5c42b715a897fd8ac5c42f838a02527a",
+      "source_locator": {
+        "document_ordinal": 3,
+        "char_start": 0,
+        "char_end": 67
+      },
+      "import_id": "4e889f851e7759ff2b8cea60ef403a3e",
+      "extraction_method": "document-metadata",
+      "extraction_version": "0.1",
+      "confidence": 1.0,
+      "event_time": null,
+      "time_basis": "not_supplied",
+      "ingestion_time": "2026-11-26T04:49:41.407323+00:00",
+      "dataset_id": "team-authored",
+      "synthetic": true,
+      "case_ids": [
+        "DEMO-BREAKWATER"
+      ],
+      "passage": "Devika Sen signed custody exhibit BW-31 for North Quay Fabrication.",
+      "confidence_basis": "deterministic extraction agreement, not source truth"
+    },
+    {
+      "id": "1a8978114e62f37a64bab793ee2bd65d",
+      "source": "upload-narrative",
+      "source_id": "25ce3b279a237c6c5596eaa234f76d2d5c42b715a897fd8ac5c42f838a02527a",
+      "source_locator": {
+        "document_ordinal": 1,
+        "char_start": 0,
+        "char_end": 69,
+        "line_start": 1
+      },
+      "import_id": "4e889f851e7759ff2b8cea60ef403a3e",
+      "extraction_method": "explicit-identifier-rule",
+      "extraction_version": "0.1",
+      "confidence": 1.0,
+      "event_time": null,
+      "time_basis": "not_supplied",
+      "ingestion_time": "2026-11-26T04:49:41.388256+00:00",
+      "dataset_id": "team-authored",
+      "synthetic": true,
+      "case_ids": [
+        "DEMO-BREAKWATER"
+      ],
+      "passage": "Person Devika Sen [ID:BW01] is named as filing director in this case.",
+      "confidence_basis": "deterministic extraction agreement, not source truth"
+    },
+    {
+      "id": "1d7bd0e60decc1a7b49779cc4674954d",
+      "source": "upload-narrative",
+      "source_id": "25ce3b279a237c6c5596eaa234f76d2d5c42b715a897fd8ac5c42f838a02527a",
+      "source_locator": {
+        "document_ordinal": 1,
+        "char_start": 146,
+        "char_end": 221,
+        "line_start": 3
+      },
+      "import_id": "4e889f851e7759ff2b8cea60ef403a3e",
+      "extraction_method": "explicit-identifier-rule",
+      "extraction_version": "0.1",
+      "confidence": 1.0,
+      "event_time": null,
+      "time_basis": "not_supplied",
+      "ingestion_time": "2026-11-26T04:49:41.388446+00:00",
+      "dataset_id": "team-authored",
+      "synthetic": true,
+      "case_ids": [
+        "DEMO-BREAKWATER"
+      ],
+      "passage": "Person Omar Rao [ID:BW02] is named as supplier representative in this case.",
+      "confidence_basis": "deterministic extraction agreement, not source truth"
+    },
+    {
+      "id": "1dd0cb4386b45bbbc7b69885990c2224",
+      "source": "Wire transfer report.pdf",
+      "source_id": "d9948213344528f743dec075aa447e1cc0237fd119c147cc1df9a41fa9352829",
+      "source_locator": {
+        "page": 1,
+        "table": 1,
+        "row": 14,
+        "bbox": [
+          38.0,
+          471.0,
+          945.0,
+          497.0
+        ],
+        "bbox_units": "points",
+        "bbox_origin": "top-left",
+        "text_method": "pdf-text"
+      },
+      "import_id": "d92ef80388f7755b40d8b32eecd94812",
+      "extraction_method": "reviewed-report-table",
+      "extraction_version": "0.1",
+      "confidence": null,
+      "event_time": "2026-04-08T08:40:00+00:00",
+      "time_basis": "explicit_UTC",
+      "ingestion_time": "2026-11-26T04:49:41.491938+00:00",
+      "dataset_id": "wire-report",
+      "synthetic": false,
+      "case_ids": [
+        "DEMO-BREAKWATER"
+      ],
+      "passage": "[\"2026-04-08T14:10:00+05:30\", \"Civic Test\", \"OPS-02\", \"Vendor Test\", \"PUMP-77\", \"1250000.00\", \"INR\", \"BW-CONTROL\"]",
+      "report_fields": {
+        "timestamp": "2026-04-08T14:10:00+05:30",
+        "from_account": "OPS-02",
+        "to_account": "PUMP-77",
+        "from_bank": "Civic Test",
+        "to_bank": "Vendor Test",
+        "amount": "1250000.00",
+        "currency": "INR",
+        "reference": "BW-CONTROL"
+      },
+      "confidence_basis": "Reviewed report table row"
+    },
+    {
+      "id": "24e8feeb9fa4cdc97a1e5700547721b3",
+      "source": "Wire transfer report.pdf",
+      "source_id": "d9948213344528f743dec075aa447e1cc0237fd119c147cc1df9a41fa9352829",
+      "source_locator": {
+        "page": 1,
+        "table": 1,
+        "row": 2,
+        "bbox": [
+          38.0,
+          159.0,
+          945.0,
+          185.0
+        ],
+        "bbox_units": "points",
+        "bbox_origin": "top-left",
+        "text_method": "pdf-text"
+      },
+      "import_id": "d92ef80388f7755b40d8b32eecd94812",
+      "extraction_method": "reviewed-report-table",
+      "extraction_version": "0.1",
+      "confidence": null,
+      "event_time": "2026-04-06T03:30:00+00:00",
+      "time_basis": "explicit_UTC",
+      "ingestion_time": "2026-11-26T04:49:41.490626+00:00",
+      "dataset_id": "wire-report",
+      "synthetic": false,
+      "case_ids": [
+        "DEMO-BREAKWATER"
+      ],
+      "passage": "[\"2026-04-06T09:00:00+05:30\", \"Civic Test\", \"GRANT-01\", \"Aster Bank\", \"BW-101\", \"1200000.00\", \"INR\", \"BW-W01\"]",
+      "report_fields": {
+        "timestamp": "2026-04-06T09:00:00+05:30",
+        "from_account": "GRANT-01",
+        "to_account": "BW-101",
+        "from_bank": "Civic Test",
+        "to_bank": "Aster Bank",
+        "amount": "1200000.00",
+        "currency": "INR",
+        "reference": "BW-W01"
+      },
+      "confidence_basis": "Reviewed report table row"
+    },
+    {
+      "id": "7114f6c2d71a8113bafca0ca8b5de89d",
+      "source": "upload-narrative",
+      "source_id": "25ce3b279a237c6c5596eaa234f76d2d5c42b715a897fd8ac5c42f838a02527a",
+      "source_locator": {
+        "document_ordinal": 1,
+        "char_start": 290,
+        "char_end": 370,
+        "line_start": 5
+      },
+      "import_id": "4e889f851e7759ff2b8cea60ef403a3e",
+      "extraction_method": "explicit-identifier-rule",
+      "extraction_version": "0.1",
+      "confidence": 1.0,
+      "event_time": null,
+      "time_basis": "not_supplied",
+      "ingestion_time": "2026-11-26T04:49:41.388576+00:00",
+      "dataset_id": "team-authored",
+      "synthetic": true,
+      "case_ids": [
+        "DEMO-BREAKWATER"
+      ],
+      "passage": "Person Farah Mehta [ID:BW04] is named as site engineer and witness in this case.",
+      "confidence_basis": "deterministic extraction agreement, not source truth"
+    },
+    {
+      "id": "85ff73a0e820baa5d539918c6842a951",
+      "source": "Wire transfer report.pdf",
+      "source_id": "d9948213344528f743dec075aa447e1cc0237fd119c147cc1df9a41fa9352829",
+      "source_locator": {
+        "page": 1,
+        "table": 1,
+        "row": 5,
+        "bbox": [
+          38.0,
+          237.0,
+          945.0,
+          263.0
+        ],
+        "bbox_units": "points",
+        "bbox_origin": "top-left",
+        "text_method": "pdf-text"
+      },
+      "import_id": "d92ef80388f7755b40d8b32eecd94812",
+      "extraction_method": "reviewed-report-table",
+      "extraction_version": "0.1",
+      "confidence": null,
+      "event_time": "2026-04-06T04:48:00+00:00",
+      "time_basis": "explicit_UTC",
+      "ingestion_time": "2026-11-26T04:49:41.491230+00:00",
+      "dataset_id": "wire-report",
+      "synthetic": false,
+      "case_ids": [
+        "DEMO-BREAKWATER"
+      ],
+      "passage": "[\"2026-04-06T10:18:00+05:30\", \"Meridian Test\", \"BW-303\", \"Aster Bank\", \"BW-101\", \"950000.00\", \"INR\", \"BW-W04\"]",
+      "report_fields": {
+        "timestamp": "2026-04-06T10:18:00+05:30",
+        "from_account": "BW-303",
+        "to_account": "BW-101",
+        "from_bank": "Meridian Test",
+        "to_bank": "Aster Bank",
+        "amount": "950000.00",
+        "currency": "INR",
+        "reference": "BW-W04"
+      },
+      "confidence_basis": "Reviewed report table row"
+    },
+    {
+      "id": "88eb8f15c9eefc41665f867c2a24e783",
+      "source": "Wire transfer report.pdf",
+      "source_id": "d9948213344528f743dec075aa447e1cc0237fd119c147cc1df9a41fa9352829",
+      "source_locator": {
+        "page": 1,
+        "table": 1,
+        "row": 10,
+        "bbox": [
+          38.0,
+          367.0,
+          945.0,
+          393.0
+        ],
+        "bbox_units": "points",
+        "bbox_origin": "top-left",
+        "text_method": "pdf-text"
+      },
+      "import_id": "d92ef80388f7755b40d8b32eecd94812",
+      "extraction_method": "reviewed-report-table",
+      "extraction_version": "0.1",
+      "confidence": null,
+      "event_time": "2026-04-08T03:30:00+00:00",
+      "time_basis": "explicit_UTC",
+      "ingestion_time": "2026-11-26T04:49:41.491626+00:00",
+      "dataset_id": "wire-report",
+      "synthetic": false,
+      "case_ids": [
+        "DEMO-BREAKWATER"
+      ],
+      "passage": "[\"2026-04-08T09:00:00+05:30\", \"Civic Test\", \"OPS-02\", \"Vendor Test\", \"VEN-05\", \"33250.00\", \"INR\", \"BW-R05\"]",
+      "report_fields": {
+        "timestamp": "2026-04-08T09:00:00+05:30",
+        "from_account": "OPS-02",
+        "to_account": "VEN-05",
+        "from_bank": "Civic Test",
+        "to_bank": "Vendor Test",
+        "amount": "33250.00",
+        "currency": "INR",
+        "reference": "BW-R05"
+      },
+      "confidence_basis": "Reviewed report table row"
+    },
+    {
+      "id": "9c09f62b28bcf52cb5b62fc201c4745f",
+      "source": "03-north-quay-bank-statement.pdf",
+      "source_id": "55db01cfd0a0a61d7b9731587f87aa768b302493a2ea7a4ec7ec7a317698c28c",
+      "source_locator": {
+        "format": "pdf",
+        "page": 1,
+        "table": 1,
+        "layout": "ruled",
+        "encrypted": false,
+        "row": 2,
+        "bbox": [
+          38.0,
+          159.0,
+          963.0,
+          185.0
+        ],
+        "bbox_units": "points",
+        "bbox_origin": "top-left"
+      },
+      "import_id": "fc779c8f699cfa4e4e8dd72d21db0f44",
+      "extraction_method": "bank-statement-row",
+      "extraction_version": "1",
+      "confidence": 1.0,
+      "event_time": "2026-04-06T00:00:00+00:00",
+      "time_basis": "date_only",
+      "ingestion_time": "2026-11-26T04:49:42.782890+00:00",
+      "dataset_id": "bank-statement",
+      "synthetic": false,
+      "case_ids": [
+        "DEMO-BREAKWATER"
+      ],
+      "passage": "[[\"Post Date\", \"Details\", \"Reference\", \"Debit\", \"Credit\", \"Balance\"], [\"06/04/2026\", \"RTGS transfer - Civic Test\", \"BW-W01\", \"\", \"1200000.00\", \"1280000.00\"]]",
+      "confidence_basis": "deterministic extraction agreement, not source truth",
+      "staged_statement_transaction": {
+        "kind": "node",
+        "id": "transaction:afb4c0e8fd5e13fc89bfba69a71e54b9",
+        "type": "Transaction",
+        "label": "2026-04-06 \u00b7 Credit 1200000.00 INR",
+        "attrs": {
+          "event_time": "2026-04-06T00:00:00+00:00",
+          "time_basis": "date_only",
+          "payment_currency": "INR",
+          "direction": "credit",
+          "payment_status": "completed",
+          "amount_paid": "1200000.00"
+        }
+      }
+    },
+    {
+      "id": "a36b5d22553d358d955d46c788afdc04",
+      "source": "upload-narrative",
+      "source_id": "25ce3b279a237c6c5596eaa234f76d2d5c42b715a897fd8ac5c42f838a02527a",
+      "source_locator": {
+        "document_ordinal": 1,
+        "char_start": 70,
+        "char_end": 145,
+        "line_start": 2
+      },
+      "import_id": "4e889f851e7759ff2b8cea60ef403a3e",
+      "extraction_method": "explicit-identifier-rule",
+      "extraction_version": "0.1",
+      "confidence": 1.0,
+      "event_time": null,
+      "time_basis": "not_supplied",
+      "ingestion_time": "2026-11-26T04:49:41.388359+00:00",
+      "dataset_id": "team-authored",
+      "synthetic": true,
+      "case_ids": [
+        "DEMO-BREAKWATER"
+      ],
+      "passage": "Person Devika Sen [ID:BW01] owns account [Bank:Aster Bank; Account:BW-101].",
+      "confidence_basis": "deterministic extraction agreement, not source truth"
+    },
+    {
+      "id": "abe2dd4a6db36e9a1584d237e22c7cb1",
+      "source": "upload-narrative",
+      "source_id": "25ce3b279a237c6c5596eaa234f76d2d5c42b715a897fd8ac5c42f838a02527a",
+      "source_locator": {
+        "document_ordinal": 2,
+        "char_start": 0,
+        "char_end": 72,
+        "line_start": 1
+      },
+      "import_id": "4e889f851e7759ff2b8cea60ef403a3e",
+      "extraction_method": "explicit-identifier-rule",
+      "extraction_version": "0.1",
+      "confidence": 1.0,
+      "event_time": null,
+      "time_basis": "not_supplied",
+      "ingestion_time": "2026-11-26T04:49:41.402643+00:00",
+      "dataset_id": "team-authored",
+      "synthetic": true,
+      "case_ids": [
+        "DEMO-BREAKWATER"
+      ],
+      "passage": "Person Devika Sen [ID:BW09] is named as inspection witness in this case.",
+      "confidence_basis": "deterministic extraction agreement, not source truth"
+    },
+    {
+      "id": "ae57a7234fe01744b4222976b9f7338a",
+      "source": "Wire transfer report.pdf",
+      "source_id": "d9948213344528f743dec075aa447e1cc0237fd119c147cc1df9a41fa9352829",
+      "source_locator": {
+        "page": 1,
+        "table": 1,
+        "row": 4,
+        "bbox": [
+          38.0,
+          211.0,
+          945.0,
+          237.0
+        ],
+        "bbox_units": "points",
+        "bbox_origin": "top-left",
+        "text_method": "pdf-text"
+      },
+      "import_id": "d92ef80388f7755b40d8b32eecd94812",
+      "extraction_method": "reviewed-report-table",
+      "extraction_version": "0.1",
+      "confidence": null,
+      "event_time": "2026-04-06T04:09:00+00:00",
+      "time_basis": "explicit_UTC",
+      "ingestion_time": "2026-11-26T04:49:41.491141+00:00",
+      "dataset_id": "wire-report",
+      "synthetic": false,
+      "case_ids": [
+        "DEMO-BREAKWATER"
+      ],
+      "passage": "[\"2026-04-06T09:39:00+05:30\", \"Tern Bank\", \"BW-202\", \"Meridian Test\", \"BW-303\", \"1030000.00\", \"INR\", \"BW-W03\"]",
+      "report_fields": {
+        "timestamp": "2026-04-06T09:39:00+05:30",
+        "from_account": "BW-202",
+        "to_account": "BW-303",
+        "from_bank": "Tern Bank",
+        "to_bank": "Meridian Test",
+        "amount": "1030000.00",
+        "currency": "INR",
+        "reference": "BW-W03"
+      },
+      "confidence_basis": "Reviewed report table row"
+    },
+    {
+      "id": "b748f923233df334777d609803b4f4eb",
+      "source": "upload-narrative",
+      "source_id": "25ce3b279a237c6c5596eaa234f76d2d5c42b715a897fd8ac5c42f838a02527a",
+      "source_locator": {
+        "document_ordinal": 1,
+        "char_start": 222,
+        "char_end": 289,
+        "line_start": 4
+      },
+      "import_id": "4e889f851e7759ff2b8cea60ef403a3e",
+      "extraction_method": "explicit-identifier-rule",
+      "extraction_version": "0.1",
+      "confidence": 1.0,
+      "event_time": null,
+      "time_basis": "not_supplied",
+      "ingestion_time": "2026-11-26T04:49:41.388512+00:00",
+      "dataset_id": "team-authored",
+      "synthetic": true,
+      "case_ids": [
+        "DEMO-BREAKWATER"
+      ],
+      "passage": "Person Lina Bose [ID:BW03] is named as clearing agent in this case.",
+      "confidence_basis": "deterministic extraction agreement, not source truth"
+    },
+    {
+      "id": "b7c40b8a1ba8279af2ab518fb4d51d72",
+      "source": "Wire transfer report.pdf",
+      "source_id": "d9948213344528f743dec075aa447e1cc0237fd119c147cc1df9a41fa9352829",
+      "source_locator": {
+        "page": 1,
+        "table": 1,
+        "row": 3,
+        "bbox": [
+          38.0,
+          185.0,
+          945.0,
+          211.0
+        ],
+        "bbox_units": "points",
+        "bbox_origin": "top-left",
+        "text_method": "pdf-text"
+      },
+      "import_id": "d92ef80388f7755b40d8b32eecd94812",
+      "extraction_method": "reviewed-report-table",
+      "extraction_version": "0.1",
+      "confidence": null,
+      "event_time": "2026-04-06T03:42:00+00:00",
+      "time_basis": "explicit_UTC",
+      "ingestion_time": "2026-11-26T04:49:41.491022+00:00",
+      "dataset_id": "wire-report",
+      "synthetic": false,
+      "case_ids": [
+        "DEMO-BREAKWATER"
+      ],
+      "passage": "[\"2026-04-06T09:12:00+05:30\", \"Aster Bank\", \"BW-101\", \"Tern Bank\", \"BW-202\", \"1100000.00\", \"INR\", \"BW-W02\"]",
+      "report_fields": {
+        "timestamp": "2026-04-06T09:12:00+05:30",
+        "from_account": "BW-101",
+        "to_account": "BW-202",
+        "from_bank": "Aster Bank",
+        "to_bank": "Tern Bank",
+        "amount": "1100000.00",
+        "currency": "INR",
+        "reference": "BW-W02"
+      },
+      "confidence_basis": "Reviewed report table row"
+    },
+    {
+      "id": "eb9d1c7a7e9eb8e0f727e99a7a8095a0",
+      "source": "upload-narrative",
+      "source_id": "25ce3b279a237c6c5596eaa234f76d2d5c42b715a897fd8ac5c42f838a02527a",
+      "source_locator": {
+        "document_ordinal": 3,
+        "char_start": 0,
+        "char_end": 10
+      },
+      "import_id": "4e889f851e7759ff2b8cea60ef403a3e",
+      "extraction_method": "spacy-en_core_web_sm",
+      "extraction_version": "model:3.8.0;adapter:0.1",
+      "confidence": 0.7,
+      "event_time": null,
+      "time_basis": "not_supplied",
+      "ingestion_time": "2026-11-26T04:49:41.411276+00:00",
+      "dataset_id": "team-authored",
+      "synthetic": true,
+      "case_ids": [
+        "DEMO-BREAKWATER"
+      ],
+      "passage": "Devika Sen",
+      "confidence_basis": "uncalibrated review-priority heuristic; model does not expose span probabilities"
+    },
+    {
+      "id": "f17837779d3f66ada16561ad671f9bd3",
+      "source": "upload-narrative",
+      "source_id": "25ce3b279a237c6c5596eaa234f76d2d5c42b715a897fd8ac5c42f838a02527a",
+      "source_locator": {
+        "document_ordinal": 1,
+        "char_start": 0,
+        "char_end": 370
+      },
+      "import_id": "4e889f851e7759ff2b8cea60ef403a3e",
+      "extraction_method": "document-metadata",
+      "extraction_version": "0.1",
+      "confidence": 1.0,
+      "event_time": null,
+      "time_basis": "not_supplied",
+      "ingestion_time": "2026-11-26T04:49:41.387797+00:00",
+      "dataset_id": "team-authored",
+      "synthetic": true,
+      "case_ids": [
+        "DEMO-BREAKWATER"
+      ],
+      "passage": "Person Devika Sen [ID:BW01] is named as filing director in this case.\nPerson Devika Sen [ID:BW01] owns account [Bank:Aster Bank; Account:BW-101].\nPerson Omar Rao [ID:BW02] is named as supplier representative in this case.\nPerson Lina Bose [ID:BW03] is named as clearing agent in this case.\nPerson Farah Mehta [ID:BW04] is named as site engineer and witness in this case.",
+      "confidence_basis": "deterministic extraction agreement, not source truth"
+    },
+    {
+      "id": "f792074bed74ba569f5ceaa736d4ab43",
+      "source": "upload-narrative",
+      "source_id": "25ce3b279a237c6c5596eaa234f76d2d5c42b715a897fd8ac5c42f838a02527a",
+      "source_locator": {
+        "document_ordinal": 2,
+        "char_start": 0,
+        "char_end": 72
+      },
+      "import_id": "4e889f851e7759ff2b8cea60ef403a3e",
+      "extraction_method": "document-metadata",
+      "extraction_version": "0.1",
+      "confidence": 1.0,
+      "event_time": null,
+      "time_basis": "not_supplied",
+      "ingestion_time": "2026-11-26T04:49:41.402507+00:00",
+      "dataset_id": "team-authored",
+      "synthetic": true,
+      "case_ids": [
+        "DEMO-BREAKWATER"
+      ],
+      "passage": "Person Devika Sen [ID:BW09] is named as inspection witness in this case.",
+      "confidence_basis": "deterministic extraction agreement, not source truth"
+    }
+  ]
+}

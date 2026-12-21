@@ -1,0 +1,23 @@
+[
+  {
+    "document_id": "BW-REGISTER-DIRECTOR",
+    "case_id": "DEMO-BREAKWATER",
+    "filed_date": "2026-04-08",
+    "synthetic": true,
+    "text": "Person Devika Sen [ID:BW01] is named as filing director in this case.\nPerson Devika Sen [ID:BW01] owns account [Bank:Aster Bank; Account:BW-101].\nPerson Omar Rao [ID:BW02] is named as supplier representative in this case.\nPerson Lina Bose [ID:BW03] is named as clearing agent in this case.\nPerson Farah Mehta [ID:BW04] is named as site engineer and witness in this case."
+  },
+  {
+    "document_id": "BW-REGISTER-INSPECTOR",
+    "case_id": "DEMO-BREAKWATER",
+    "filed_date": "2026-04-08",
+    "synthetic": true,
+    "text": "Person Devika Sen [ID:BW09] is named as inspection witness in this case."
+  },
+  {
+    "document_id": "BW-CUSTODY-31",
+    "case_id": "DEMO-BREAKWATER",
+    "filed_date": "2026-04-08",
+    "synthetic": true,
+    "text": "Devika Sen signed custody exhibit BW-31 for North Quay Fabrication."
+  }
+]

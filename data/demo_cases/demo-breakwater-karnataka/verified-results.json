@@ -1,0 +1,89 @@
+{
+  "case": "DEMO-BREAKWATER-KA",
+  "counts": {
+    "fir": 29,
+    "court": 11,
+    "register": 10,
+    "dispatch": 37,
+    "wires": 13,
+    "calls": 12,
+    "bank": 8
+  },
+  "statement_debits": "1140000.00",
+  "statement_credits": "2170000.00",
+  "closing_balance": "1110000.00",
+  "reconciliation": {
+    "debit_count": {
+      "extracted": "5",
+      "matches": true
+    },
+    "credit_count": {
+      "extracted": "3",
+      "matches": true
+    },
+    "total_debit": {
+      "extracted": "1140000.00",
+      "matches": true
+    },
+    "total_credit": {
+      "extracted": "2170000.00",
+      "matches": true
+    }
+  },
+  "cycle_references": [
+    "BW-W02",
+    "BW-W03",
+    "BW-W04"
+  ],
+  "flagged_references": [
+    "BW-CONTROL",
+    "BW-R05",
+    "BW-R04",
+    "BW-W01",
+    "BW-W04"
+  ],
+  "graph_nodes": 38,
+  "graph_edges": 57,
+  "dossiers": 4,
+  "organizer_rank_returned": false,
+  "judgment_mentions": 8,
+  "replayed_statement_row": true,
+  "reviewed_identity_candidate": true,
+  "verified_original_pdfs": 6,
+  "confirmed_places": [
+    {
+      "subject": "Farah Mehta",
+      "city": "Mysuru",
+      "time_ist": "2026-04-03T16:40:00+05:30"
+    },
+    {
+      "subject": "Delivery",
+      "city": "Mandya",
+      "time_ist": "2026-04-05T17:25:00+05:30"
+    },
+    {
+      "subject": "Inspection",
+      "city": "Mysuru",
+      "time_ist": "2026-04-06T08:42:00+05:30"
+    },
+    {
+      "subject": "Meeting",
+      "city": "Bengaluru",
+      "time_ist": "2026-04-06T08:55:00+05:30"
+    },
+    {
+      "subject": "Hearing",
+      "city": "Bengaluru",
+      "time_ist": "2026-04-10T11:15:00+05:30"
+    }
+  ],
+  "verified_call_rows": 12,
+  "exhibit_sha256": {
+    "01-fir-floodgate-milestone.pdf": "4c61bc2998b9ae9169c7f595479ea08c6966a6e188e34f8095030aa68e895b88",
+    "02-bank-wire-register.pdf": "ff9a3939e78ac1f6088cd63a26be14b792f79fc05fa87656d28eab1dfdb4fd43",
+    "03-north-quay-bank-statement.pdf": "c888702581ce515254ba543415524ece1b580d48179bf7780c98e10be0c66d58",
+    "04-call-detail-report.pdf": "a0a9b5d105c29a108373b483a1aa9681b73e8b50e74004289e3a23631d12ea54",
+    "05-court-preservation-order.pdf": "31c706707a25d3234fdee186eaa914c9e5176d84ecd0a318ceffac0939e57d65",
+    "07-certified-gate-and-dispatch-log.pdf": "9f191281635cdfaa041d94e8827d598dcf3d55dbdfb28017723f0a55c0ef96c6"
+  }
+}
