@@ -1,7 +1,7 @@
 // Timeline: a 24-hour axis per day, the event list, the selected event, and the places panel.
 // Events come from GET /api/timeline (already filtered by the recorded-event date window in
 // LocationTimeline). Amounts stay in their recorded currency: nothing is converted or compared.
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChipGroup, Icon, TZ, dayKey, fmtDay, fmtTime, minutesOfDay } from './shared';
 
 const MONEY = /^(-?[\d,]+(?:\.\d+)?)\s+([A-Z]{3})$/;
@@ -36,11 +36,14 @@ export default function TimelinePage({ caseId, events, openEvent, tools, filtere
   const [day, setDay] = useState(null);
   const [kind, setKind] = useState('all');
   const [selId, setSelId] = useState(null);
+  const listRef = useRef(null);
+  const handledFocus = useRef(null);
 
   useEffect(() => {
-    if (!focusRequest) return;
+    if (!focusRequest || handledFocus.current === focusRequest) return;
     const event = all.find(e => e.evidence_ids?.includes(focusRequest.evidenceId));
     if (!event) return;
+    handledFocus.current = focusRequest;
     setDay(event.day);
     setSelId(event.id);
     setKind('all');
@@ -52,6 +55,19 @@ export default function TimelinePage({ caseId, events, openEvent, tools, filtere
   const matches = e => kind === 'all' || (kind === 'other' ? !e.currency : e.currency === kind);
   const visible = dayEvents.filter(matches);
   const sel = visible.find(e => e.id === selId) ?? visible[0];
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const row = list.querySelector('[data-selected="true"]');
+    if (!row || row === list.firstElementChild) {
+      list.scrollTop = 0;
+      return;
+    }
+    // Reveal the selection without moving the outer page or hiding the time axis.
+    const bounds = list.getBoundingClientRect();
+    const target = row.getBoundingClientRect();
+    if (target.top < bounds.top) list.scrollTop += target.top - bounds.top;
+    else if (target.bottom > bounds.bottom) list.scrollTop += target.bottom - bounds.bottom;
+  }, [activeDay, kind, sel?.id, focusRequest]);
   const tone = e => (!e.currency ? 'other' : currencies.indexOf(e.currency) % 2 === 1 ? 'alt' : '');
   const pickDay = d => { setDay(d); setSelId(null); };
   const others = dayEvents.filter(e => !e.currency).length;
@@ -106,7 +122,7 @@ export default function TimelinePage({ caseId, events, openEvent, tools, filtere
             </div>
           )}
 
-          <div className="vw-scroll vw-tl-list">
+          <div ref={listRef} className="vw-scroll vw-tl-list">
             {visible.map(e => (
               <div key={e.id} className="vw-ev" data-selected={e.id === sel?.id}>
                 <span className="vw-rail" aria-hidden="true"><span className={tone(e) || undefined} /></span>

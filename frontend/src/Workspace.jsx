@@ -726,11 +726,7 @@ export default function App({ userSlot = null }) {
             {error}
           </p>
         )}
-        <small>
-          Token file: data/private/runtime/access.json
-          <br />
-          Decision support, never a verdict
-        </small>
+        <small>Decision support, never a verdict</small>
       </main>
       </div>
     );

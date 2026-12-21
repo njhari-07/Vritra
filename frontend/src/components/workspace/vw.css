@@ -201,7 +201,8 @@
 .vw-rail span.alt { background: var(--violet); }
 .vw-rail span.other { background: var(--link); border-radius: 3px; }
 .vw-amt { font-family: var(--font-display); font-weight: 600; font-size: 18px; font-variant-numeric: tabular-nums; }
-.vw-tl-list { max-height: 560px; }
+.vw-tl-list { max-height: 560px; overscroll-behavior-y: auto; }
+.vw-timeline-body #recorded-event-list { scroll-margin-top: 84px; }
 .vw-timeline-body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--space-4); }
 @media (min-width: 1050px) {
   .vw-timeline-body:has(.vw-timeline-selection) { grid-template-columns: minmax(0, 1fr) minmax(250px, 310px); }
@@ -210,7 +211,7 @@
 .vw-tools { padding: 4px 20px 18px; font-size: 13px; }
 .vw-places .document-places { border: 0; border-radius: 0; box-shadow: none; background: transparent; margin: 0; }
 .vw-places > .document-places:not(.vw-places-list) { padding: 0 clamp(12px, 2.2vw, 20px); }
-.vw-places-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 10px; padding: 0 clamp(12px, 2.2vw, 20px) 16px; }
+.vw-places-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 10px; padding: 0 clamp(12px, 2.2vw, 20px) 16px; overscroll-behavior-y: auto; }
 .vw-places-list > button { justify-self: start; align-self: start; }
 
 /* ---------- Import ---------- */
