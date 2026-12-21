@@ -1,0 +1,60 @@
+{
+  "case": "DEMO-BREAKWATER",
+  "counts": {
+    "fir": 18,
+    "court": 7,
+    "register": 10,
+    "wires": 13,
+    "calls": 4,
+    "bank": 8
+  },
+  "statement_debits": "1140000.00",
+  "statement_credits": "2170000.00",
+  "closing_balance": "1110000.00",
+  "reconciliation": {
+    "debit_count": {
+      "extracted": "5",
+      "matches": true
+    },
+    "credit_count": {
+      "extracted": "3",
+      "matches": true
+    },
+    "total_debit": {
+      "extracted": "1140000.00",
+      "matches": true
+    },
+    "total_credit": {
+      "extracted": "2170000.00",
+      "matches": true
+    }
+  },
+  "cycle_references": [
+    "BW-W02",
+    "BW-W03",
+    "BW-W04"
+  ],
+  "flagged_references": [
+    "BW-CONTROL",
+    "BW-R05",
+    "BW-R04",
+    "BW-W01",
+    "BW-W04"
+  ],
+  "graph_nodes": 38,
+  "graph_edges": 57,
+  "dossiers": 4,
+  "organizer_rank_returned": false,
+  "judgment_mentions": 6,
+  "replayed_statement_row": true,
+  "reviewed_identity_candidate": true,
+  "verified_original_pdfs": 5,
+  "confirmed_place": "Bengaluru, Karnataka",
+  "exhibit_sha256": {
+    "01-fir-floodgate-milestone.pdf": "0a13bc616148aff1036374a10a2ee2b76761fa3c4424551edbfd39b0f8369a6c",
+    "02-bank-wire-register.pdf": "d9948213344528f743dec075aa447e1cc0237fd119c147cc1df9a41fa9352829",
+    "03-north-quay-bank-statement.pdf": "55db01cfd0a0a61d7b9731587f87aa768b302493a2ea7a4ec7ec7a317698c28c",
+    "04-call-detail-report.pdf": "8c5a2fdff234ca3e78fee896abb5b7a233324d87f88bcf93707dab6af3e95520",
+    "05-court-preservation-order.pdf": "0dfccbcb0954304d5fcbd1b07a5bb3d0f80f0eb466449468ff13dc68cd44ad0c"
+  }
+}

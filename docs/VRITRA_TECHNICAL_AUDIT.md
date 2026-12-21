@@ -185,7 +185,7 @@ The live case is `DEMO-BREAKWATER`. Its exhibits are fictional and informed by a
 | Analyze and review | The rehearsal graph after review had 38 nodes and 57 edges. It produced four sourced dossiers. The cycle review was saved, and all cited cycle evidence was present in the exported report. |
 | Interpret model scope | The bank statement owner association and the graph's wire accounts are held separately. Use the printed reference to reconcile them. The telecom report stays in its own explorer. Organizer scoring is outside this fresh case's scope. |
 
-[Presentation guide](../data/private/demo-breakwater/DEMONSTRATION.md) · [Verified rehearsal aggregates](../data/private/demo-breakwater/verified-results.json)
+[Presentation guide](../data/demo_cases/demo-breakwater/DEMONSTRATION.md) · [Verified rehearsal aggregates](../data/demo_cases/demo-breakwater/verified-results.json) · [Karnataka demo guide](../data/demo_cases/demo-breakwater-karnataka/DEMONSTRATION.md)
 
 ## Novelty in the Indian context
 
